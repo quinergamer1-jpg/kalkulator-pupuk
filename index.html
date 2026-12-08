@@ -1393,6 +1393,7 @@
 
         let txt = '';
         let activeVesselSize = vDirect;
+        let stockSplitActive = false;
 
         if (mixMode === 'direct') {
             if (vDirect <= 0) {
@@ -1465,11 +1466,30 @@
             }
             guard.style.display = 'none';
 
+            // Klasifikasi pupuk ke 2 wadah induk (anti-endapan Ca vs P/S)
+            const grpA = [], grpB = [];
+            items.forEach(it => {
+                const psVal = (it.h[1] || 0) + (it.h[5] || 0);
+                const caVal = it.h[3] || 0;
+                // Pupuk dengan Ca dominan (mis. Malika) tetap ke Wadah A;
+                // hanya yang P/S-nya dominan yang ke Wadah B.
+                const isPS = psVal > 0 && !(caVal > 0 && caVal >= psVal);
+                (isPS ? grpB : grpA).push(it);
+            });
+            const wA = grpA.reduce((s, it) => s + it.g, 0);
+            const wB = grpB.reduce((s, it) => s + it.g, 0);
+            const aHasCa = grpA.some(it => (it.h[3] || 0) > 0);
+            const splitActive = aHasCa && grpB.length > 0;
+            stockSplitActive = splitActive;
+            const shareA = splitActive ? wA / totalW : 0;
+            const shareB = splitActive ? wB / totalW : 0;
+            const effTongMax = splitActive ? vTongMax / Math.max(shareA, shareB) : vTongMax;
+
             let plan = null;
             let autoReason = '';
             if (stockBatch === 'auto') {
                 for (let b = 1; b <= 4; b++) {
-                    const cand = findBestStockPlan(b, vTongMax, vTangki, totalAirLahan, totalPupukLahan);
+                    const cand = findBestStockPlan(b, effTongMax, vTangki, totalAirLahan, totalPupukLahan);
                     plan = cand;
                     if (cand.kepekatan <= 200) {
                         if (b > 1) autoReason = ` (Otomatis dibagi ${b}x racikan agar kepekatan aman ≤200 gr/L)`;
@@ -1478,7 +1498,7 @@
                 }
             } else {
                 const b = parseInt(stockBatch, 10) || 1;
-                plan = findBestStockPlan(b, vTongMax, vTangki, totalAirLahan, totalPupukLahan);
+                plan = findBestStockPlan(b, effTongMax, vTangki, totalAirLahan, totalPupukLahan);
             }
 
             const { batches, airPerBatch, pupukPerBatch, tanksPerBatch, chosenTakeL, chosenTongFillL, kepekatan } = plan;
@@ -1494,55 +1514,133 @@
                 concBadge.className = 'status danger';
                 concBadge.innerText = `🚨 Terlalu Pekat: ${kepekatan.toFixed(1)} gr/L (Risiko mengendap! Tambah jumlah batch atau perbesar tong)`;
             }
+            if (splitActive) {
+                concBadge.innerText += ` • Terbagi 2 wadah: A ${Number((chosenTongFillL * shareA).toFixed(1))} L + B ${Number((chosenTongFillL * shareB).toFixed(1))} L per batch`;
+            }
 
-            if (hasCa && hasPS) {
+            if (splitActive) {
+                warnCa.className = 'status warn';
+                warnCa.style.display = 'block';
+                warnCa.innerText = `⚠️ CAMPURAN Ca + P/S TERDETEKSI: Racikan dipecah menjadi 2 wadah induk — Wadah A (Kalsium & pupuk netral) dan Wadah B (Fosfat/Sulfat). Jangan digabung dalam 1 wadah; tuang berurutan ke tangki kocor berisi air bersih.`;
+            } else if (hasCa && hasPS) {
+                warnCa.className = 'status danger';
                 warnCa.style.display = 'block';
                 warnCa.innerText = `⚠️ POTENSI ENDAPAN (Ca vs P/S): Racikan mengandung Kalsium (${caNames.join(', ')}) dan Fosfat/Sulfat (${psNames.join(', ')}). Jangan dicampur dalam 1 tong induk pekat! Pisahkan Induk A (Ca) & Induk B (P/S), lalu gabungkan di tangki kocor berisi air bersih.`;
             }
 
             const airBersihL = vTangki - chosenTakeL;
             const tanamanPerTangki = vTangki / literPerTanaman;
-            const fullTanksPerBatch = Math.floor(tanksPerBatch);
-            const remAirBatch = airPerBatch - (fullTanksPerBatch * vTangki);
-            const hasPartial = remAirBatch > 0.05 && remAirBatch < (vTangki - 0.05);
+            const totalTanks = totalAirLahan / vTangki;
+            const totalFullTanks = Math.floor(totalTanks + 1e-9);
+            const remTanks = Math.max(0, totalTanks - totalFullTanks);
+            const hasFinalPartial = remTanks > 0.05;
+            const remAirL = remTanks * vTangki;
+            const tnmPartial = remAirL / literPerTanaman;
+            const indukPerTankL = tanksPerBatch > 0 ? chosenTongFillL / tanksPerBatch : 0;
 
-            txt += `MODE B: LARUTAN INDUK ADAPTIF\n${phaseTxt} (SLOT ${activeSlot + 1})\n`;
-            txt += `Tong Maks: ${vTongMax} L → Diisi: ${Number(chosenTongFillL.toFixed(2))} L | Dibuat: ${batches}x Racikan (Batch)\n`;
-            txt += `Kepekatan: ${kepekatan.toFixed(1)} gr/L\n`;
-            txt += `--------------------------\n`;
-            txt += `1. BUAT PER 1x RACIKAN INDUK (${Number(chosenTongFillL.toFixed(2))} L AIR):\n`;
-            items.forEach(it => {
-                const grBatch = (it.g / 1000) * pupukPerBatch;
-                txt += `   - ${it.n}: ${Number(grBatch.toFixed(1))} gr\n`;
-            });
-            txt += `   Total per batch: ${Number(pupukPerBatch.toFixed(1))} gr (untuk ${Number(tanksPerBatch.toFixed(1))} tangki)\n`;
-
-            if (fullTanksPerBatch > 0) {
-                txt += `--------------------------\n`;
-                txt += `2. TAKARAN KE TANGKI KOCOR (${vTangki} L — ${fullTanksPerBatch}x/batch):\n`;
-                txt += `   🧪 Larutan Induk: ${Number(chosenTakeL.toFixed(2))} L (${Math.round(chosenTakeL * 1000).toLocaleString('id-ID')} ml)\n`;
-                txt += `   💧 Air Bersih   : ${Number(airBersihL.toFixed(2))} L\n`;
-                txt += `   ✅ Cukup ±${Number(tanamanPerTangki.toFixed(1))} tanaman/tangki`;
+            // Simulasi alokasi tangki per batch: sisa induk dibawa ke batch berikutnya
+            const batchPlan = [];
+            let carry = 0;
+            for (let b = 1; b <= batches; b++) {
+                const eff = tanksPerBatch + carry;
+                const nFull = Math.floor(eff + 1e-9);
+                let frac = Math.max(0, eff - nFull);
+                let partial = false;
+                if (b === batches && hasFinalPartial) {
+                    partial = true;
+                    frac = Math.max(0, frac - remTanks);
+                }
+                batchPlan.push({ nFull, frac, partial });
+                carry = frac;
             }
 
-            if (hasPartial) {
-                const indukSisaL = (chosenTongFillL / airPerBatch) * remAirBatch;
-                const airSisaL = remAirBatch - indukSisaL;
-                const tnmSisa = remAirBatch / literPerTanaman;
-                txt += `\n--------------------------\n`;
-                txt += `3. TANGKI TERAKHIR / SISA (${Number(remAirBatch.toFixed(2))} L — ±${Number(tnmSisa.toFixed(1))} Tnm):\n`;
-                txt += `   🧪 Larutan Induk: ${Number(indukSisaL.toFixed(2))} L (${Math.round(indukSisaL * 1000).toLocaleString('id-ID')} ml)\n`;
-                txt += `   💧 Air Bersih   : ${Number(airSisaL.toFixed(2))} L`;
+            const fmtL = v => `${Number(v.toFixed(2))} L`;
+            const fmtMl = v => `${Math.round(v * 1000).toLocaleString('id-ID')} ml`;
+
+            txt += `MODE B: LARUTAN INDUK ADAPTIF\n${phaseTxt} (SLOT ${activeSlot + 1})\n`;
+            txt += `Kebutuhan: ${t.toLocaleString('id-ID')} Tanaman • Total Pupuk: ${Number(totalPupukLahan.toFixed(1)).toLocaleString('id-ID')} gr • Total Air: ${Number(totalAirLahan.toFixed(1)).toLocaleString('id-ID')} L\n`;
+            txt += `Perhitungan Tangki: ${Number(totalAirLahan.toFixed(1))} ÷ ${vTangki} = ${Number(totalTanks.toFixed(2))} → ${totalFullTanks} tangki penuh${hasFinalPartial ? ` + 1 tangki sisa ${fmtL(remAirL)} (±${Number(tnmPartial.toFixed(1))} Tnm)` : ''}\n`;
+            txt += `Racikan Induk: ${batches}x batch (masing-masing ±${Number(tanksPerBatch.toFixed(2))} tangki) • Kepekatan: ${kepekatan.toFixed(1)} gr/L\n`;
+            txt += `--------------------------\n`;
+            txt += `1. BUAT RACIKAN INDUK — PETUNJUK INI UNTUK SETIAP BATCH (${batches}x ULANGI):\n`;
+
+            if (splitActive) {
+                const fillA = chosenTongFillL * shareA;
+                const fillB = chosenTongFillL * shareB;
+                const pupukA = pupukPerBatch * shareA;
+                const pupukB = pupukPerBatch * shareB;
+                const caBItems = grpB.filter(it => (it.h[3] || 0) > 0);
+                txt += `   🧪 WADAH INDUK A — Kalsium & Netral (±${fmtL(fillA)} air):\n`;
+                grpA.forEach(it => {
+                    txt += `      - ${it.n}: ${Number((it.g / 1000) * pupukPerBatch).toFixed(1)} gr\n`;
+                });
+                txt += `      Total: ${Number(pupukA.toFixed(1))} gr\n`;
+                txt += `   🧪 WADAH INDUK B — Fosfat/Sulfat (±${fmtL(fillB)} air):\n`;
+                grpB.forEach(it => {
+                    txt += `      - ${it.n}: ${Number((it.g / 1000) * pupukPerBatch).toFixed(1)} gr\n`;
+                });
+                txt += `      Total: ${Number(pupukB.toFixed(1))} gr\n`;
+                if (caBItems.length) {
+                    txt += `   ⚠️ ${caBItems.map(i => i.n).join(', ')} mengandung Ca ikut masuk Wadah B — aduk cepat & jangan didiamkan.\n`;
+                }
+            } else {
+                txt += `   (±${fmtL(chosenTongFillL)} air):\n`;
+                items.forEach(it => {
+                    const grBatch = (it.g / 1000) * pupukPerBatch;
+                    txt += `   - ${it.n}: ${Number(grBatch.toFixed(1))} gr\n`;
+                });
+                txt += `   Total per batch: ${Number(pupukPerBatch.toFixed(1))} gr\n`;
+            }
+
+            txt += `--------------------------\n`;
+            txt += `2. TAKARAN KE TANGKI KOCOR (${vTangki} L — ±${Number(tanamanPerTangki.toFixed(1))} Tnm/tangki):\n`;
+            if (splitActive) {
+                const takeA = chosenTakeL * shareA;
+                const takeB = chosenTakeL * shareB;
+                txt += `   🧪 Induk A: ${fmtL(takeA)} (${fmtMl(takeA)})\n`;
+                txt += `   🧪 Induk B: ${fmtL(takeB)} (${fmtMl(takeB)})\n`;
+                txt += `   💧 Air Bersih : ${fmtL(airBersihL)}\n`;
+            } else {
+                txt += `   🧪 Larutan Induk: ${fmtL(chosenTakeL)} (${fmtMl(chosenTakeL)})\n`;
+                txt += `   💧 Air Bersih   : ${fmtL(airBersihL)}\n`;
+            }
+            txt += `   ✅ Cukup ±${Number(tanamanPerTangki.toFixed(1))} tanaman/tangki\n`;
+
+            txt += `--------------------------\n`;
+            txt += `3. ALOKASI TANGKI & SISA INDUK PER BATCH:\n`;
+            batchPlan.forEach((bp, i) => {
+                const sisaA = bp.frac * indukPerTankL * (splitActive ? shareA : 1);
+                const sisaB = bp.frac * indukPerTankL * (splitActive ? shareB : 0);
+                let line = `   Batch ${i + 1}/${batches}: ${bp.nFull} tangki penuh`;
+                if (bp.partial) line += ` + 1 tangki sisa ${fmtL(remAirL)}`;
+                line += ` • Sisa induk dibawa ke batch berikutnya: `;
+                line += splitActive ? `A ${fmtL(sisaA)} / B ${fmtL(sisaB)}` : fmtL(bp.frac * indukPerTankL);
+                txt += line + `\n`;
+            });
+            txt += `   👉 Sisa larutan induk tiap batch DIGABUNG ke tangki batch berikutnya — tuang sisa dulu, baru tambahkan induk batch baru.\n`;
+            if (hasFinalPartial) {
+                const indPart = chosenTakeL * remTanks;
+                if (splitActive) {
+                    txt += `   Tangki terakhir (${fmtL(remAirL)}): Induk A ${fmtL(indPart * shareA)} + Induk B ${fmtL(indPart * shareB)} + air bersih ${fmtL(remAirL - indPart)}\n`;
+                } else {
+                    txt += `   Tangki terakhir (${fmtL(remAirL)}): Larutan Induk ${fmtL(indPart)} (${fmtMl(indPart)}) + air bersih ${fmtL(remAirL - indPart)}\n`;
+                }
             }
 
             if (batches > 1) {
-                txt += `\n--------------------------\n🔄 Ulangi langkah 1 & 2 sebanyak ${batches}x batch untuk seluruh lahan.`;
+                txt += `\n--------------------------\n🔁 Ulangi langkah 1 & 2 untuk batch 2 s/d ${batches} (total ${batches} batch) hingga seluruh lahan selesai. Sisa induk tiap batch dibawa ke batch berikutnya — tidak ada larutan induk yang terbuang.`;
             }
         }
 
         rep.innerText = txt;
         rep.style.display = 'block';
-        subtleNote.innerText = `Urutan: isi ½ wadah air bersih → tuang larutan induk/pupuk → aduk rata → penuhi air hingga ${activeVesselSize} L.`;
+        if (mixMode === 'direct') {
+            subtleNote.innerText = `Urutan: isi ½ wadah air bersih → tuang larutan induk/pupuk → aduk rata → penuhi air hingga ${activeVesselSize} L.`;
+        } else if (stockSplitActive) {
+            subtleNote.innerText = `Urutan per tangki: isi ½ air bersih → tuang Induk A → aduk rata → tambah air hingga ¾ tangki → tuang Induk B → aduk rata → penuhi air hingga ${activeVesselSize} L. Sisa Induk A/B tiap batch disimpan & digabung ke batch berikutnya.`;
+        } else {
+            subtleNote.innerText = `Urutan: isi ½ wadah air bersih → tuang larutan induk → aduk rata → penuhi air hingga ${activeVesselSize} L.`;
+        }
         subtleNote.style.display = 'block';
     }
 
