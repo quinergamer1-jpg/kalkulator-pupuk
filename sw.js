@@ -1,10 +1,10 @@
-const CACHE_NAME = 'clipsmart-pupuk-v5';
+const CACHE_NAME = 'clipsmart-pupuk-v6';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
-  './icon-192.png',
-  './icon-512.png',
+  './icon-192-v2.png',
+  './icon-512-v2.png',
   'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'
 ];
 
