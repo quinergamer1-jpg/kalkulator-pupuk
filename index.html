@@ -324,8 +324,11 @@
         .mode-btn { padding: 11px 8px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--input-bg); color: var(--muted); font-weight: bold; font-size: 12px; cursor: pointer; }
         .mode-btn.active { background: #eff6ff; border-color: var(--blue); color: #1d4ed8; }
         .quick-vols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
-        .qvol-btn { padding: 10px 4px; border-radius: 8px; border: 1.5px solid var(--input-border); background: #fff; color: var(--text); font-weight: bold; font-size: 12px; cursor: pointer; }
-        .qvol-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .quick-vols-5 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+        .qvol-btn, .qtong-btn, .qbatch-btn { padding: 9px 4px; border-radius: 8px; border: 1.5px solid var(--input-border); background: #fff; color: var(--text); font-weight: bold; font-size: 11.5px; cursor: pointer; }
+        .qvol-btn.active, .qtong-btn.active, .qbatch-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .field-summary-bar { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 10px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; margin-bottom: 12px; line-height: 1.5; }
+        .btn-goto-tab { background: var(--blue); color: #fff; border: none; padding: 9px 14px; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer; margin-top: 8px; }
         .mix-box { background: var(--input-bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
         .mix-note-subtle { margin-top: 8px; font-size: 11px; color: var(--muted); line-height: 1.45; }
 
@@ -360,7 +363,8 @@
 <!-- MODAL PANDUAN 1 HALAMAN -->
 <div class="welcome-overlay" id="welcomeOverlay">
     <div class="welcome-box">
-        <h2>🌱 Panduan Singkat Clipsmart v1</h2>
+        <h2>🌱 Panduan Singkat Clipsmart v1.2</h2>
+        <div style="font-size: 11px; color: var(--muted); margin-top: -6px; margin-bottom: 8px;">Versi 1.2 • Dibuat: 8 Desember 2026</div>
         <p>Aplikasi racik formula pupuk (basis 1000g), kalkulasi biaya lahan, hingga takaran pencampuran tangki &amp; larutan induk.</p>
         <ol class="guide-list">
             <li><strong>Pilih Slot (1–3) &amp; Fase:</strong> Tentukan <em>Vegetatif</em>, <em>Transisi</em>, atau <em>Generatif</em> sebelum mengisi berat pupuk.</li>
@@ -421,6 +425,7 @@
                 </div>
             </div>
             <h1 style="margin: 0; font-size: 1.25rem; color: var(--text); letter-spacing: 0.8px;">GRADE CALCULATOR</h1>
+            <div style="font-size: 10.5px; color: var(--muted); font-weight: 600; margin-top: 2px;">Versi 1.2 • 8 Desember 2026</div>
             <div class="phase-prompt" id="phasePromptText">WAJIB PILIH FASE PERTUMBUHAN:</div>
             <div class="phase-group" id="phaseGroupBtn">
                 <button class="phase-btn" id="btn-veg" onclick="setPhase('veg')">VEGETATIF</button>
@@ -538,50 +543,79 @@
         <div id="phaseBannerT3" class="phase-banner" style="margin-bottom:10px;"></div>
         <div id="mix-date" class="date"></div>
 
-        <div id="mixGuard" class="status warn" style="display:none;"></div>
-
-        <div class="mode-switch">
-            <button class="mode-btn active" id="modeDirectBtn" onclick="setMixMode('direct')">🚿 Langsung ke Tangki</button>
-            <button class="mode-btn" id="modeStockBtn" onclick="setMixMode('stock')">🧪 Versi Larutan Induk</button>
+        <div id="mixGuard" class="status warn" style="display:none;">
+            <div id="mixGuardText"></div>
+            <button id="mixGuardBtn" class="btn-goto-tab" style="display:none;" onclick="goToMissingTab()"></button>
         </div>
 
-        <div class="mix-box">
-            <label style="display:block; font-size:11px; color:var(--muted); font-weight:bold; margin-bottom:8px;">UKURAN EMBER / TANGKI KOCOR (LITER)</label>
-            <div class="quick-vols">
-                <button class="qvol-btn" data-vol="15" onclick="setTankVol(15)">15 L</button>
-                <button class="qvol-btn" data-vol="16" onclick="setTankVol(16)">16 L</button>
-                <button class="qvol-btn active" data-vol="20" onclick="setTankVol(20)">20 L</button>
-                <div class="input-group" style="padding:0 4px;">
-                    <input type="text" inputmode="decimal" id="tankVolCustom" value="20" style="padding:8px 2px; font-size:12px;" oninput="sanitizeDecimal(this); onCustomTankVol(this.value)">
-                    <span class="unit-label">L</span>
+        <div id="mixMainWrap">
+            <div id="fieldSummaryBar" class="field-summary-bar" style="display:none;"></div>
+
+            <div class="mode-switch">
+                <button class="mode-btn active" id="modeDirectBtn" onclick="setMixMode('direct')">🚿 Mode A: Langsung Siap Kocor</button>
+                <button class="mode-btn" id="modeStockBtn" onclick="setMixMode('stock')">🧪 Mode B: Jadi Larutan Induk</button>
+            </div>
+
+            <div class="mix-box">
+                <!-- MODE A: LANGSUNG SIAP KOCOR (TANGKI ATAU DRUM 200L) -->
+                <div id="directBox">
+                    <label style="display:block; font-size:11px; color:var(--muted); font-weight:bold; margin-bottom:6px;">KAPASITAS TANGKI / TONG / DRUM SIAP KOCOR (LITER)</label>
+                    <div class="quick-vols-5">
+                        <button class="qtong-btn" data-dvol="15" onclick="setDirectVol(15)">15 L</button>
+                        <button class="qtong-btn" data-dvol="16" onclick="setDirectVol(16)">16 L</button>
+                        <button class="qtong-btn active" data-dvol="20" onclick="setDirectVol(20)">20 L</button>
+                        <button class="qtong-btn" data-dvol="100" onclick="setDirectVol(100)">100 L (Drum)</button>
+                        <button class="qtong-btn" data-dvol="200" onclick="setDirectVol(200)">200 L (Drum)</button>
+                        <div class="input-group" style="padding:0 4px;">
+                            <input type="text" inputmode="decimal" id="directVolCustom" value="20" style="padding:7px 2px; font-size:12px;" oninput="sanitizeDecimal(this); onCustomDirectVol(this.value)">
+                            <span class="unit-label">L</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MODE B: LARUTAN INDUK ADAPTIF BERDASARKAN TONG MAKS & TANGKI KOCOR -->
+                <div id="stockVolBox" style="display:none;">
+                    <label style="display:block; font-size:11px; color:var(--accent); font-weight:bold; margin-bottom:6px;">1. KAPASITAS MAKSIMAL TONG INDUK ANDA (LITER)</label>
+                    <div class="quick-vols-5">
+                        <button class="qvol-btn" data-tong="20" onclick="setTongMax(20)">20 L</button>
+                        <button class="qvol-btn" data-tong="50" onclick="setTongMax(50)">50 L</button>
+                        <button class="qvol-btn active" data-tong="70" onclick="setTongMax(70)">70 L</button>
+                        <button class="qvol-btn" data-tong="100" onclick="setTongMax(100)">100 L</button>
+                        <button class="qvol-btn" data-tong="200" onclick="setTongMax(200)">200 L</button>
+                        <div class="input-group" style="padding:0 4px;">
+                            <input type="text" inputmode="decimal" id="tongMaxCustom" value="70" style="padding:7px 2px; font-size:12px;" oninput="sanitizeDecimal(this); onCustomTongMax(this.value)">
+                            <span class="unit-label">L</span>
+                        </div>
+                    </div>
+
+                    <label style="display:block; font-size:11px; color:var(--muted); font-weight:bold; margin:10px 0 6px 0;">2. UKURAN EMBER / TANGKI KOCOR (LITER)</label>
+                    <div class="quick-vols">
+                        <button class="qvol-btn" data-vol="15" onclick="setTankVol(15)">15 L</button>
+                        <button class="qvol-btn" data-vol="16" onclick="setTankVol(16)">16 L</button>
+                        <button class="qvol-btn active" data-vol="20" onclick="setTankVol(20)">20 L</button>
+                        <div class="input-group" style="padding:0 4px;">
+                            <input type="text" inputmode="decimal" id="tankVolCustom" value="20" style="padding:7px 2px; font-size:12px;" oninput="sanitizeDecimal(this); onCustomTankVol(this.value)">
+                            <span class="unit-label">L</span>
+                        </div>
+                    </div>
+
+                    <label style="display:block; font-size:11px; color:var(--muted); font-weight:bold; margin:10px 0 6px 0;">3. DIBUAT BERAPA KALI RACIKAN INDUK (BATCH)?</label>
+                    <div class="quick-vols" style="grid-template-columns: repeat(5, 1fr);">
+                        <button class="qbatch-btn active" data-batch="auto" onclick="setBatchMode('auto')">Oto</button>
+                        <button class="qbatch-btn" data-batch="1" onclick="setBatchMode('1')">1x</button>
+                        <button class="qbatch-btn" data-batch="2" onclick="setBatchMode('2')">2x</button>
+                        <button class="qbatch-btn" data-batch="3" onclick="setBatchMode('3')">3x</button>
+                        <button class="qbatch-btn" data-batch="4" onclick="setBatchMode('4')">4x</button>
+                    </div>
+
+                    <div id="stockConcBadge" class="status ok" style="display:none; margin-top:8px; margin-bottom:0; font-size:11.5px; padding:8px;"></div>
                 </div>
             </div>
 
-            <!-- MODE CEPAT PER TANGKI JIKA TANAMAN & DOSIS BELUM DIISI -->
-            <div id="quickTankBox" style="display:none; margin-top:10px; border-top:1px solid var(--border); padding-top:10px;">
-                <label style="display:block; font-size:11px; color:var(--blue); font-weight:bold; margin-bottom:6px;">MODE CEPAT: TARGET PUPUK PER 1 TANGKI (TANPA JUMLAH TANAMAN)</label>
-                <div class="input-group">
-                    <input type="text" inputmode="decimal" id="quickTankGr" value="100" oninput="sanitizeDecimal(this); saveSlotField('quickTankGr', this.value); renderMixing()">
-                    <span class="unit-label">gr / tangki</span>
-                </div>
-                <div style="font-size:11px; color:var(--muted); margin-top:4px;">
-                    Karena Total Tanaman &amp; Dosis di Tab Biaya belum diisi, Anda bisa langsung menakar berdasarkan target gram per tangki.
-                </div>
-            </div>
-
-            <div id="stockVolBox" style="display:none; margin-top:10px; border-top:1px solid var(--border); padding-top:10px;">
-                <label style="display:block; font-size:11px; color:var(--accent); font-weight:bold; margin-bottom:6px;">VOLUME WADAH LARUTAN INDUK (1x RACIKAN)</label>
-                <div class="input-group">
-                    <input type="text" inputmode="decimal" id="indukVol" value="20" oninput="sanitizeDecimal(this); saveSlotField('indukVol', this.value); renderMixing()">
-                    <span class="unit-label">Liter</span>
-                </div>
-                <div id="stockConcBadge" class="status ok" style="display:none; margin-top:8px; margin-bottom:0; font-size:11.5px; padding:8px;"></div>
-            </div>
+            <div id="mixWarningCa" class="status danger" style="display:none; text-align:left; font-size:12px; line-height:1.45;"></div>
+            <div id="mixReport" class="report" style="display:none;"></div>
+            <div id="mixSubtleNote" class="mix-note-subtle" style="display:none;"></div>
         </div>
-
-        <div id="mixWarningCa" class="status danger" style="display:none; text-align:left; font-size:12px; line-height:1.45;"></div>
-        <div id="mixReport" class="report" style="display:none;"></div>
-        <div id="mixSubtleNote" class="mix-note-subtle" style="display:none;"></div>
     </div>
 
     <div class="tools-stack" style="padding:0; margin-top:12px;">
@@ -622,10 +656,11 @@
     let masterUnlocked = false;
     let activeSlot = 0;
     let mixMode = 'direct';
+    let missingTabTarget = 1;
     let slots = [createEmptySlot(), createEmptySlot(), createEmptySlot()];
 
     function createEmptySlot() {
-        return { phase: '', weights: {}, tanaman: '', dosis: '', vol_air: '200', tankVol: '20', indukVol: '20', quickTankGr: '100' };
+        return { phase: '', weights: {}, tanaman: '', dosis: '', vol_air: '200', directVol: '20', tongMax: '70', tankVol: '20', stockBatch: 'auto' };
     }
 
     function sanitizeDecimal(el) {
@@ -725,10 +760,13 @@
         document.getElementById('tanaman').value = slot.tanaman || '';
         document.getElementById('dosis').value = slot.dosis || '';
         document.getElementById('vol_air').value = slot.vol_air || '200';
+        document.getElementById('directVolCustom').value = slot.directVol || '20';
+        document.getElementById('tongMaxCustom').value = slot.tongMax || '70';
         document.getElementById('tankVolCustom').value = slot.tankVol || '20';
-        document.getElementById('indukVol').value = slot.indukVol || '20';
-        document.getElementById('quickTankGr').value = slot.quickTankGr || '100';
+        updateDirectVolButtons(parseFloat(slot.directVol) || 20);
+        updateTongMaxButtons(parseFloat(slot.tongMax) || 70);
         updateQuickVolButtons(parseFloat(slot.tankVol) || 20);
+        updateBatchButtons(slot.stockBatch || 'auto');
 
         document.getElementById('report').style.display = 'none';
         document.getElementById('tools').style.display = 'none';
@@ -1149,7 +1187,7 @@
 
         const h_gram = totalBiaya / (t * d);
         const h_dosis = totalBiaya / t;
-        res += `--------------------------\n💧 AIR DISTRIBUSI: ${totalAirLiter.toLocaleString('id-ID', { maximumFractionDigits: 2 })} LITER\n💰 TOTAL BIAYA RIEL: Rp ${totalBiaya.toLocaleString('id-ID')}\nBiaya/gr: Rp ${h_gram.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} | Per Tanaman: Rp ${Math.round(h_dosis).toLocaleString('id-ID')}`;
+        res += `--------------------------\n💧 TOTAL AIR KOCOR LAHAN: ${totalAirLiter.toLocaleString('id-ID', { maximumFractionDigits: 2 })} LITER\n💰 TOTAL BIAYA RIEL: Rp ${totalBiaya.toLocaleString('id-ID')}\nBiaya/gr: Rp ${h_gram.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} | Per Tanaman: Rp ${Math.round(h_dosis).toLocaleString('id-ID')}`;
 
         const rep = document.getElementById('report');
         rep.innerText = res;
@@ -1157,13 +1195,52 @@
         document.getElementById('tools').style.display = 'flex';
     }
 
-    /* TAB 3: PENCAMPURAN TANGKI & LARUTAN INDUK */
+    /* TAB 3: PENCAMPURAN ADAPTIF (MODE A: SIAP KOCOR & MODE B: LARUTAN INDUK) */
+    function goToMissingTab() {
+        switchTab(missingTabTarget);
+    }
+
     function setMixMode(mode) {
         mixMode = mode;
         document.getElementById('modeDirectBtn').classList.toggle('active', mode === 'direct');
         document.getElementById('modeStockBtn').classList.toggle('active', mode === 'stock');
+        document.getElementById('directBox').style.display = mode === 'direct' ? 'block' : 'none';
         document.getElementById('stockVolBox').style.display = mode === 'stock' ? 'block' : 'none';
         renderMixing();
+    }
+
+    function setDirectVol(vol) {
+        document.getElementById('directVolCustom').value = String(vol);
+        saveSlotField('directVol', String(vol));
+        updateDirectVolButtons(vol);
+        renderMixing();
+    }
+    function onCustomDirectVol(val) {
+        saveSlotField('directVol', val);
+        updateDirectVolButtons(parseFloat(val) || 0);
+        renderMixing();
+    }
+    function updateDirectVolButtons(vol) {
+        document.querySelectorAll('.qtong-btn').forEach(btn => {
+            btn.classList.toggle('active', parseFloat(btn.dataset.dvol) === vol);
+        });
+    }
+
+    function setTongMax(vol) {
+        document.getElementById('tongMaxCustom').value = String(vol);
+        saveSlotField('tongMax', String(vol));
+        updateTongMaxButtons(vol);
+        renderMixing();
+    }
+    function onCustomTongMax(val) {
+        saveSlotField('tongMax', val);
+        updateTongMaxButtons(parseFloat(val) || 0);
+        renderMixing();
+    }
+    function updateTongMaxButtons(vol) {
+        document.querySelectorAll('[data-tong]').forEach(btn => {
+            btn.classList.toggle('active', parseFloat(btn.dataset.tong) === vol);
+        });
     }
 
     function setTankVol(vol) {
@@ -1172,16 +1249,25 @@
         updateQuickVolButtons(vol);
         renderMixing();
     }
-
     function onCustomTankVol(val) {
         saveSlotField('tankVol', val);
         updateQuickVolButtons(parseFloat(val) || 0);
         renderMixing();
     }
-
     function updateQuickVolButtons(vol) {
         document.querySelectorAll('.qvol-btn').forEach(btn => {
             btn.classList.toggle('active', parseFloat(btn.dataset.vol) === vol);
+        });
+    }
+
+    function setBatchMode(mode) {
+        saveSlotField('stockBatch', mode);
+        updateBatchButtons(mode);
+        renderMixing();
+    }
+    function updateBatchButtons(mode) {
+        document.querySelectorAll('.qbatch-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.batch === mode);
         });
     }
 
@@ -1212,194 +1298,251 @@
         const t = parseFloat(slots[activeSlot].tanaman) || 0;
         const d = parseFloat(slots[activeSlot].dosis) || 0;
         const vAir = parseFloat(slots[activeSlot].vol_air) || 0;
+        const vDirect = parseFloat(document.getElementById('directVolCustom').value) || 0;
+        const vTongMax = parseFloat(document.getElementById('tongMaxCustom').value) || 0;
         const vTangki = parseFloat(document.getElementById('tankVolCustom').value) || 0;
-        const vInduk = parseFloat(document.getElementById('indukVol').value) || 0;
-        const quickGr = parseFloat(document.getElementById('quickTankGr').value) || 0;
+        const stockBatch = slots[activeSlot].stockBatch || 'auto';
         const hasFieldData = (t > 0 && d > 0 && vAir > 0);
 
-        return { items, totalW, sums, hasCa, hasPS, caNames, psNames, t, d, vAir, vTangki, vInduk, quickGr, hasFieldData };
+        return { items, totalW, sums, hasCa, hasPS, caNames, psNames, t, d, vAir, vDirect, vTongMax, vTangki, stockBatch, hasFieldData };
+    }
+
+    function findBestStockPlan(batches, vTongMax, vTangki, totalAirLahan, totalPupukLahan) {
+        const airPerBatch = totalAirLahan / batches;
+        const pupukPerBatch = totalPupukLahan / batches;
+        const tanksPerBatch = airPerBatch / vTangki;
+        // Kandidat takaran bulat per 1 tangki kocor (dalam Liter)
+        const takeCandidates = [10, 5, 4, 3, 2.5, 2, 1.5, 1, 0.75, 0.5, 0.25, 0.2, 0.1];
+
+        let chosenTakeL = 0;
+        let chosenTongFillL = 0;
+
+        for (let i = 0; i < takeCandidates.length; i++) {
+            const takeL = takeCandidates[i];
+            if (takeL >= vTangki) continue;
+            const fillL = takeL * tanksPerBatch;
+            if (fillL <= vTongMax && fillL < airPerBatch && fillL >= 1) {
+                chosenTakeL = takeL;
+                chosenTongFillL = fillL;
+                break;
+            }
+        }
+
+        if (chosenTongFillL <= 0) {
+            chosenTongFillL = Math.min(vTongMax, airPerBatch * 0.5);
+            chosenTakeL = (chosenTongFillL / airPerBatch) * vTangki;
+        }
+
+        const kepekatan = pupukPerBatch / chosenTongFillL;
+        return { batches, airPerBatch, pupukPerBatch, tanksPerBatch, chosenTakeL, chosenTongFillL, kepekatan };
     }
 
     function renderMixing() {
         const guard = document.getElementById('mixGuard');
+        const guardText = document.getElementById('mixGuardText');
+        const guardBtn = document.getElementById('mixGuardBtn');
+        const mainWrap = document.getElementById('mixMainWrap');
+        const summaryBar = document.getElementById('fieldSummaryBar');
         const rep = document.getElementById('mixReport');
-        const quickBox = document.getElementById('quickTankBox');
         const warnCa = document.getElementById('mixWarningCa');
         const concBadge = document.getElementById('stockConcBadge');
         const subtleNote = document.getElementById('mixSubtleNote');
 
         const data = computeMixingData();
-        const { items, totalW, hasCa, hasPS, caNames, psNames, t, d, vAir, vTangki, vInduk, quickGr, hasFieldData } = data;
+        const { items, totalW, hasCa, hasPS, caNames, psNames, t, d, vAir, vDirect, vTongMax, vTangki, stockBatch, hasFieldData } = data;
 
         warnCa.style.display = 'none';
         concBadge.style.display = 'none';
         subtleNote.style.display = 'none';
+        guardBtn.style.display = 'none';
 
         if (Math.abs(1000 - totalW) >= 0.1 || totalW <= 0) {
             guard.style.display = 'block';
-            guard.innerText = '⚠️ Racikan di Tab FORMULA belum pas 1000g.';
-            quickBox.style.display = 'none';
+            guardText.innerText = '⚠️ Racikan di Tab 1. FORMULA belum lengkap (harus PAS 1000g) agar Tab Pencampuran bisa digunakan.';
+            missingTabTarget = 1;
+            guardBtn.innerText = '← Kembali ke Tab 1. FORMULA';
+            guardBtn.style.display = 'inline-block';
+            mainWrap.style.display = 'none';
             rep.innerText = '';
             rep.style.display = 'none';
             return;
         }
-        if (vTangki <= 0) {
+
+        if (!hasFieldData) {
             guard.style.display = 'block';
-            guard.innerText = '⚠️ Isi ukuran tangki/ember (Liter).';
+            guardText.innerText = '⚠️ Lengkapi Total Tanaman, Dosis (gr/Tnm), & Vol Air (ml/T) di Tab 2. BIAYA terlebih dahulu.';
+            missingTabTarget = 2;
+            guardBtn.innerText = '← Lengkapi Tab 2. BIAYA';
+            guardBtn.style.display = 'inline-block';
+            mainWrap.style.display = 'none';
             rep.innerText = '';
             rep.style.display = 'none';
             return;
         }
+
+        mainWrap.style.display = 'block';
 
         const phase = slots[activeSlot].phase;
         const phaseTxt = phase && phaseMeta[phase] ? phaseMeta[phase].label : 'FASE: -';
+        const literPerTanaman = vAir / 1000;
+        const totalAirLahan = t * literPerTanaman;
+        const totalPupukLahan = t * d;
 
-        // Mode cepat jika Tab Biaya belum diisi
-        quickBox.style.display = (!hasFieldData && mixMode === 'direct') ? 'block' : 'none';
+        summaryBar.style.display = 'block';
+        summaryBar.innerHTML = `Kebutuhan Lahan: <strong>${t.toLocaleString('id-ID')} Tanaman</strong> • Total Pupuk: <strong>${Number(totalPupukLahan.toFixed(1)).toLocaleString('id-ID')} gr</strong> (${(totalPupukLahan / 1000).toFixed(2)} kg) • Total Air Kocor Lahan: <strong>${Number(totalAirLahan.toFixed(1)).toLocaleString('id-ID')} Liter</strong>`;
 
-        if (!hasFieldData && mixMode === 'stock') {
-            guard.style.display = 'block';
-            guard.innerText = '⚠️ Mode Larutan Induk membutuhkan Total Tanaman, Dosis, & Vol Air di Tab BIAYA (atau gunakan mode Langsung ke Tangki).';
-            rep.innerText = '';
-            rep.style.display = 'none';
-            return;
-        }
+        let txt = '';
+        let activeVesselSize = vDirect;
 
-        if (!hasFieldData && mixMode === 'direct') {
-            if (quickGr <= 0) {
+        if (mixMode === 'direct') {
+            if (vDirect <= 0) {
                 guard.style.display = 'block';
-                guard.innerText = '⚠️ Isi target gram pupuk per 1 tangki.';
+                guardText.innerText = '⚠️ Isi kapasitas wadah / tangki / drum (Liter).';
                 rep.innerText = '';
                 rep.style.display = 'none';
                 return;
             }
             guard.style.display = 'none';
-            const grPerLiter = quickGr / vTangki;
-            let txt = `MODE CEPAT PER TANGKI (${vTangki} L)\n${phaseTxt} (SLOT ${activeSlot + 1})\n`;
-            txt += `Target: ${Number(quickGr.toFixed(2))} gr/tangki (${Number(grPerLiter.toFixed(2))} gr/L)\n`;
-            txt += `--------------------------\n`;
-            items.forEach(it => {
-                const grProd = (it.g / 1000) * quickGr;
-                txt += `- ${it.n}: ${Number(grProd.toFixed(2))} gr\n`;
-            });
-            txt += `--------------------------\nTOTAL: ${Number(quickGr.toFixed(2))} gr dalam ${vTangki} L air`;
-            rep.innerText = txt;
-            rep.style.display = 'block';
-            subtleNote.innerText = `Urutan: isi ½ tangki air bersih → masukkan pupuk → aduk rata → penuhi air hingga ${vTangki} L.`;
-            subtleNote.style.display = 'block';
-            return;
-        }
 
-        guard.style.display = 'none';
-        const literPerTanaman = vAir / 1000;
-        const totalAirLahan = t * literPerTanaman;
-        const totalPupukLahan = t * d;
-        const grPerLiter = d / literPerTanaman;
-        const grPerTangki = grPerLiter * vTangki;
-        const tanamanPerTangki = vTangki / literPerTanaman;
-        const fullTanks = Math.floor(totalAirLahan / vTangki);
-        const remAir = totalAirLahan - (fullTanks * vTangki);
-        const hasPartial = remAir > 0.05 && remAir < (vTangki - 0.05);
+            const grPerLiter = d / literPerTanaman;
+            txt += `MODE A: LANGSUNG SIAP KOCOR\n${phaseTxt} (SLOT ${activeSlot + 1})\n`;
 
-        let txt = '';
-        if (mixMode === 'direct') {
-            txt += `PENCAMPURAN LANGSUNG PER TANGKI\n${phaseTxt} (SLOT ${activeSlot + 1})\n`;
-            txt += `Tangki/Ember: ${vTangki} L | ±${Number(tanamanPerTangki.toFixed(1))} Tanaman/Tangki\n`;
-            txt += `Kebutuhan Lahan: ${fullTanks}x tangki penuh`;
-            if (hasPartial) txt += ` + 1x tangki sisa (${Number(remAir.toFixed(2))} L)`;
-            if (fullTanks > 0) {
-                txt += `\n--------------------------\n`;
-                txt += `TAKARAN PER 1 TANGKI PENUH (${vTangki} L):\n`;
+            if (totalAirLahan <= vDirect) {
+                txt += `Wadah: Kapasitas ${vDirect} L (Cukup 1x Larut untuk Seluruh Lahan!)\n`;
+                txt += `Total Air: ${Number(totalAirLahan.toFixed(2))} L | Kepekatan: ${Number(grPerLiter.toFixed(2))} gr/L\n`;
+                txt += `--------------------------\n`;
+                txt += `LARUTKAN SEKALIGUS KE ${Number(totalAirLahan.toFixed(2))} L AIR:\n`;
                 items.forEach(it => {
-                    const grProd = (it.g / 1000) * grPerTangki;
+                    const grProd = (it.g / 1000) * totalPupukLahan;
+                    txt += `- ${it.n}: ${Number(grProd.toFixed(1))} gr\n`;
+                });
+                txt += `Total pupuk: ${Number(totalPupukLahan.toFixed(1))} gr (Siap kocor semua tanaman)`;
+            } else {
+                const fullTongs = Math.floor(totalAirLahan / vDirect);
+                const remAir = totalAirLahan - (fullTongs * vDirect);
+                const hasPartial = remAir > 0.05 && remAir < (vDirect - 0.05);
+                const grPerTong = grPerLiter * vDirect;
+                const tnmPerTong = vDirect / literPerTanaman;
+
+                txt += `Wadah: ${vDirect} L | ±${Number(tnmPerTong.toFixed(1))} Tanaman/Wadah\n`;
+                txt += `Kebutuhan Lahan: ${fullTongs}x isi penuh`;
+                if (hasPartial) txt += ` + 1x sisa (${Number(remAir.toFixed(2))} L)`;
+                txt += `\n--------------------------\n`;
+                txt += `TAKARAN PER 1 WADAH PENUH (${vDirect} L):\n`;
+                items.forEach(it => {
+                    const grProd = (it.g / 1000) * grPerTong;
                     txt += `- ${it.n}: ${Number(grProd.toFixed(2))} gr\n`;
                 });
-                txt += `Total per tangki: ${Number(grPerTangki.toFixed(2))} gr`;
-            }
+                txt += `Total per wadah: ${Number(grPerTong.toFixed(2))} gr`;
 
-            if (hasPartial) {
-                const grSisa = grPerLiter * remAir;
-                const tnmSisa = remAir / literPerTanaman;
-                txt += `\n--------------------------\n`;
-                txt += `TANGKI ${fullTanks > 0 ? 'TERAKHIR / SISA' : 'KEBUTUHAN LAHAN'} (${Number(remAir.toFixed(2))} L | ±${Number(tnmSisa.toFixed(1))} Tnm):\n`;
-                items.forEach(it => {
-                    const grProdSisa = (it.g / 1000) * grSisa;
-                    txt += `- ${it.n}: ${Number(grProdSisa.toFixed(2))} gr\n`;
-                });
-                txt += `Total air ${Number(remAir.toFixed(2))} L: ${Number(grSisa.toFixed(2))} gr`;
+                if (hasPartial) {
+                    const grSisa = grPerLiter * remAir;
+                    const tnmSisa = remAir / literPerTanaman;
+                    txt += `\n--------------------------\n`;
+                    txt += `WADAH TERAKHIR / SISA (${Number(remAir.toFixed(2))} L | ±${Number(tnmSisa.toFixed(1))} Tnm):\n`;
+                    items.forEach(it => {
+                        const grProdSisa = (it.g / 1000) * grSisa;
+                        txt += `- ${it.n}: ${Number(grProdSisa.toFixed(2))} gr\n`;
+                    });
+                    txt += `Total wadah sisa: ${Number(grSisa.toFixed(2))} gr`;
+                }
             }
         } else {
-            if (vInduk <= 0) {
+            activeVesselSize = vTangki;
+            if (vTongMax <= 0 || vTangki <= 0) {
                 guard.style.display = 'block';
-                guard.innerText = '⚠️ Isi Volume Larutan Induk (Liter).';
+                guardText.innerText = '⚠️ Isi kapasitas maksimal Tong Induk & ukuran Tangki Kocor (Liter).';
                 rep.innerText = '';
                 rep.style.display = 'none';
                 return;
             }
-            if (vInduk > totalAirLahan) {
+            if (vTangki >= totalAirLahan) {
                 guard.style.display = 'block';
-                guard.innerText = `⚠️ Volume Larutan Induk (${vInduk} L) melebihi total air kocor lahan (${Number(totalAirLahan.toFixed(1))} L). Perkecil volume induk.`;
+                guardText.innerText = `⚠️ Total air kocor lahan (${Number(totalAirLahan.toFixed(1))} L) tidak lebih besar dari 1 tangki (${vTangki} L). Gunakan Mode A (Langsung Siap Kocor).`;
                 rep.innerText = '';
                 rep.style.display = 'none';
                 return;
+            }
+            guard.style.display = 'none';
+
+            let plan = null;
+            let autoReason = '';
+            if (stockBatch === 'auto') {
+                for (let b = 1; b <= 4; b++) {
+                    const cand = findBestStockPlan(b, vTongMax, vTangki, totalAirLahan, totalPupukLahan);
+                    plan = cand;
+                    if (cand.kepekatan <= 200) {
+                        if (b > 1) autoReason = ` (Otomatis dibagi ${b}x racikan agar kepekatan aman ≤200 gr/L)`;
+                        break;
+                    }
+                }
+            } else {
+                const b = parseInt(stockBatch, 10) || 1;
+                plan = findBestStockPlan(b, vTongMax, vTangki, totalAirLahan, totalPupukLahan);
             }
 
-            // Indikator kepekatan
-            const kepekatan = totalPupukLahan / vInduk;
+            const { batches, airPerBatch, pupukPerBatch, tanksPerBatch, chosenTakeL, chosenTongFillL, kepekatan } = plan;
+
             concBadge.style.display = 'block';
             if (kepekatan <= 200) {
                 concBadge.className = 'status ok';
-                concBadge.innerText = `✅ Kepekatan Induk: ${kepekatan.toFixed(1)} gr/L (Aman & mudah larut)`;
+                concBadge.innerText = `✅ Rekomendasi Isi Tong: ${Number(chosenTongFillL.toFixed(1))} L (dari maks ${vTongMax} L) • Kepekatan: ${kepekatan.toFixed(1)} gr/L (Aman)${autoReason}`;
             } else if (kepekatan <= 300) {
                 concBadge.className = 'status warn';
-                concBadge.innerText = `⚠️ Kepekatan Induk: ${kepekatan.toFixed(1)} gr/L (Agak pekat — aduk lebih lama)`;
+                concBadge.innerText = `⚠️ Isi Tong: ${Number(chosenTongFillL.toFixed(1))} L • Kepekatan: ${kepekatan.toFixed(1)} gr/L (Agak pekat — pertimbangkan pecah batch ${Math.min(4, batches + 1)}x)`;
             } else {
                 concBadge.className = 'status danger';
-                concBadge.innerText = `🚨 Terlalu Pekat: ${kepekatan.toFixed(1)} gr/L (Risiko mengendap! Perbesar wadah induk)`;
+                concBadge.innerText = `🚨 Terlalu Pekat: ${kepekatan.toFixed(1)} gr/L (Risiko mengendap! Tambah jumlah batch atau perbesar tong)`;
             }
 
-            // Peringatan Ca vs P/S
             if (hasCa && hasPS) {
                 warnCa.style.display = 'block';
-                warnCa.innerText = `⚠️ POTENSI ENDAPAN (Ca vs P/S): Racikan mengandung Kalsium (${caNames.join(', ')}) dan Fosfat/Sulfat (${psNames.join(', ')}). Jangan dicampur dalam 1 wadah larutan induk pekat! Pisahkan Induk A (Ca) & Induk B (P/S), lalu gabungkan di tangki kocor berisi air bersih.`;
+                warnCa.innerText = `⚠️ POTENSI ENDAPAN (Ca vs P/S): Racikan mengandung Kalsium (${caNames.join(', ')}) dan Fosfat/Sulfat (${psNames.join(', ')}). Jangan dicampur dalam 1 tong induk pekat! Pisahkan Induk A (Ca) & Induk B (P/S), lalu gabungkan di tangki kocor berisi air bersih.`;
             }
 
-            const takaranIndukLiter = (vInduk / totalAirLahan) * vTangki;
-            const takaranIndukMl = takaranIndukLiter * 1000;
-            const airBersihLiter = vTangki - takaranIndukLiter;
+            const airBersihL = vTangki - chosenTakeL;
+            const tanamanPerTangki = vTangki / literPerTanaman;
+            const fullTanksPerBatch = Math.floor(tanksPerBatch);
+            const remAirBatch = airPerBatch - (fullTanksPerBatch * vTangki);
+            const hasPartial = remAirBatch > 0.05 && remAirBatch < (vTangki - 0.05);
 
-            txt += `PENCAMPURAN VERSI LARUTAN INDUK\n${phaseTxt} (SLOT ${activeSlot + 1})\n`;
-            txt += `Lahan: ${t.toLocaleString('id-ID')} Tnm | Total Air Kocor: ${Number(totalAirLahan.toFixed(1))} L\n`;
-            txt += `Kepekatan Induk: ${kepekatan.toFixed(1)} gr/L\n`;
+            txt += `MODE B: LARUTAN INDUK ADAPTIF\n${phaseTxt} (SLOT ${activeSlot + 1})\n`;
+            txt += `Tong Maks: ${vTongMax} L → Diisi: ${Number(chosenTongFillL.toFixed(2))} L | Dibuat: ${batches}x Racikan (Batch)\n`;
+            txt += `Kepekatan: ${kepekatan.toFixed(1)} gr/L\n`;
             txt += `--------------------------\n`;
-            txt += `1. BUAT LARUTAN INDUK (${vInduk} LITER):\n`;
+            txt += `1. BUAT PER 1x RACIKAN INDUK (${Number(chosenTongFillL.toFixed(2))} L AIR):\n`;
             items.forEach(it => {
-                const grLahan = (it.g / 1000) * totalPupukLahan;
-                txt += `   - ${it.n}: ${Number(grLahan.toFixed(1))} gr\n`;
+                const grBatch = (it.g / 1000) * pupukPerBatch;
+                txt += `   - ${it.n}: ${Number(grBatch.toFixed(1))} gr\n`;
             });
-            txt += `   Total dilarutkan: ${Number(totalPupukLahan.toFixed(1))} gr ke ${vInduk} L air\n`;
-            if (fullTanks > 0) {
+            txt += `   Total per batch: ${Number(pupukPerBatch.toFixed(1))} gr (untuk ${Number(tanksPerBatch.toFixed(1))} tangki)\n`;
+
+            if (fullTanksPerBatch > 0) {
                 txt += `--------------------------\n`;
-                txt += `2. TAKARAN KE TANGKI PENUH (${vTangki} L — ${fullTanks}x):\n`;
-                txt += `   🧪 Larutan Induk: ${Number(takaranIndukLiter.toFixed(2))} L (${Math.round(takaranIndukMl).toLocaleString('id-ID')} ml)\n`;
-                txt += `   💧 Air Bersih   : ${Number(airBersihLiter.toFixed(2))} L\n`;
+                txt += `2. TAKARAN KE TANGKI KOCOR (${vTangki} L — ${fullTanksPerBatch}x/batch):\n`;
+                txt += `   🧪 Larutan Induk: ${Number(chosenTakeL.toFixed(2))} L (${Math.round(chosenTakeL * 1000).toLocaleString('id-ID')} ml)\n`;
+                txt += `   💧 Air Bersih   : ${Number(airBersihL.toFixed(2))} L\n`;
                 txt += `   ✅ Cukup ±${Number(tanamanPerTangki.toFixed(1))} tanaman/tangki`;
             }
 
             if (hasPartial) {
-                const indukSisaL = (vInduk / totalAirLahan) * remAir;
-                const airSisaL = remAir - indukSisaL;
-                const tnmSisa = remAir / literPerTanaman;
+                const indukSisaL = (chosenTongFillL / airPerBatch) * remAirBatch;
+                const airSisaL = remAirBatch - indukSisaL;
+                const tnmSisa = remAirBatch / literPerTanaman;
                 txt += `\n--------------------------\n`;
-                txt += `${fullTanks > 0 ? '3. TANGKI TERAKHIR / SISA' : '2. TAKARAN KOCOR LAHAN'} (${Number(remAir.toFixed(2))} L — ±${Number(tnmSisa.toFixed(1))} Tnm):\n`;
+                txt += `3. TANGKI TERAKHIR / SISA (${Number(remAirBatch.toFixed(2))} L — ±${Number(tnmSisa.toFixed(1))} Tnm):\n`;
                 txt += `   🧪 Larutan Induk: ${Number(indukSisaL.toFixed(2))} L (${Math.round(indukSisaL * 1000).toLocaleString('id-ID')} ml)\n`;
                 txt += `   💧 Air Bersih   : ${Number(airSisaL.toFixed(2))} L`;
+            }
+
+            if (batches > 1) {
+                txt += `\n--------------------------\n🔄 Ulangi langkah 1 & 2 sebanyak ${batches}x batch untuk seluruh lahan.`;
             }
         }
 
         rep.innerText = txt;
         rep.style.display = 'block';
-        subtleNote.innerText = `Urutan: isi ½ tangki air bersih → tuang larutan induk/pupuk → aduk rata → penuhi air hingga ${vTangki} L.`;
+        subtleNote.innerText = `Urutan: isi ½ wadah air bersih → tuang larutan induk/pupuk → aduk rata → penuhi air hingga ${activeVesselSize} L.`;
         subtleNote.style.display = 'block';
     }
 
@@ -1497,18 +1640,19 @@
         renderMixing();
         const mixReportEl = document.getElementById('mixReport');
         if (mixReportEl.style.display === 'none') {
-            alert(document.getElementById('mixGuard').innerText || 'Lengkapi data pencampuran terlebih dahulu.');
+            alert(document.getElementById('mixGuardText').innerText || 'Lengkapi data pencampuran terlebih dahulu.');
             return;
         }
         const mixText = mixReportEl.innerText;
         const warnText = document.getElementById('mixWarningCa').style.display !== 'none' ? document.getElementById('mixWarningCa').innerText : '';
+        const noteText = document.getElementById('mixSubtleNote').innerText;
         const sec3 = document.createElement('div');
         sec3.className = 'full-sec-card';
         sec3.innerHTML = `
             <div class="full-sec-title">3. Panduan Pencampuran &amp; Kocor</div>
             ${warnText ? `<div style="background:#fef2f2; border:1px solid #dc2626; color:#b91c1c; padding:7px; border-radius:6px; font-size:10.5px; font-weight:bold; margin-bottom:7px;">${escapeHtml(warnText)}</div>` : ''}
             <pre style="margin:0; font-family:monospace; font-size:11px; white-space:pre-wrap; color:#0f172a; line-height:1.5;">${escapeHtml(mixText)}</pre>
-            <div style="margin-top:6px; font-size:10px; color:#64748b;">Urutan: isi ½ tangki air bersih → tuang larutan induk/pupuk → aduk rata → penuhi air hingga ${data.vTangki} L.</div>
+            <div style="margin-top:6px; font-size:10px; color:#64748b;">${escapeHtml(noteText)}</div>
         `;
         wrap.appendChild(sec3);
 
