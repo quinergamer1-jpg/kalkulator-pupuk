@@ -608,6 +608,12 @@
                         <button class="qbatch-btn" data-batch="4" onclick="setBatchMode('4')">4x</button>
                     </div>
 
+                    <label style="display:block; font-size:11px; color:var(--muted); font-weight:bold; margin:10px 0 6px 0;">4. WADAH LARUTAN</label>
+                    <div class="quick-vols" style="grid-template-columns: repeat(2, 1fr);">
+                        <button class="qbatch-btn active" data-vessel="auto" onclick="setStockVessel('auto')">⚗️ Otomatis (A/B bila perlu)</button>
+                        <button class="qbatch-btn" data-vessel="single" onclick="setStockVessel('single')">🧪 1 Wadah Saja</button>
+                    </div>
+
                     <div id="stockConcBadge" class="status ok" style="display:none; margin-top:8px; margin-bottom:0; font-size:11.5px; padding:8px;"></div>
                 </div>
             </div>
@@ -660,7 +666,7 @@
     let slots = [createEmptySlot(), createEmptySlot(), createEmptySlot()];
 
     function createEmptySlot() {
-        return { phase: '', weights: {}, tanaman: '', dosis: '', vol_air: '200', directVol: '20', tongMax: '70', tankVol: '20', stockBatch: 'auto' };
+        return { phase: '', weights: {}, tanaman: '', dosis: '', vol_air: '200', directVol: '20', tongMax: '70', tankVol: '20', stockBatch: 'auto', stockVessel: 'auto' };
     }
 
     function sanitizeDecimal(el) {
@@ -767,6 +773,7 @@
         updateTongMaxButtons(parseFloat(slot.tongMax) || 70);
         updateQuickVolButtons(parseFloat(slot.tankVol) || 20);
         updateBatchButtons(slot.stockBatch || 'auto');
+        updateStockVesselButtons(slot.stockVessel || 'auto');
 
         document.getElementById('report').style.display = 'none';
         document.getElementById('tools').style.display = 'none';
@@ -1266,8 +1273,19 @@
         renderMixing();
     }
     function updateBatchButtons(mode) {
-        document.querySelectorAll('.qbatch-btn').forEach(btn => {
+        document.querySelectorAll('.qbatch-btn[data-batch]').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.batch === mode);
+        });
+    }
+
+    function setStockVessel(mode) {
+        saveSlotField('stockVessel', mode);
+        updateStockVesselButtons(mode);
+        renderMixing();
+    }
+    function updateStockVesselButtons(mode) {
+        document.querySelectorAll('.qbatch-btn[data-vessel]').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.vessel === mode);
         });
     }
 
@@ -1302,9 +1320,10 @@
         const vTongMax = parseFloat(document.getElementById('tongMaxCustom').value) || 0;
         const vTangki = parseFloat(document.getElementById('tankVolCustom').value) || 0;
         const stockBatch = slots[activeSlot].stockBatch || 'auto';
+        const stockVessel = slots[activeSlot].stockVessel || 'auto';
         const hasFieldData = (t > 0 && d > 0 && vAir > 0);
 
-        return { items, totalW, sums, hasCa, hasPS, caNames, psNames, t, d, vAir, vDirect, vTongMax, vTangki, stockBatch, hasFieldData };
+        return { items, totalW, sums, hasCa, hasPS, caNames, psNames, t, d, vAir, vDirect, vTongMax, vTangki, stockBatch, stockVessel, hasFieldData };
     }
 
     function findBestStockPlan(batches, vTongMax, vTangki, totalAirLahan, totalPupukLahan) {
@@ -1349,7 +1368,7 @@
         const subtleNote = document.getElementById('mixSubtleNote');
 
         const data = computeMixingData();
-        const { items, totalW, hasCa, hasPS, caNames, psNames, t, d, vAir, vDirect, vTongMax, vTangki, stockBatch, hasFieldData } = data;
+        const { items, totalW, hasCa, hasPS, caNames, psNames, t, d, vAir, vDirect, vTongMax, vTangki, stockBatch, stockVessel, hasFieldData } = data;
 
         warnCa.style.display = 'none';
         concBadge.style.display = 'none';
@@ -1394,6 +1413,7 @@
         let txt = '';
         let activeVesselSize = vDirect;
         let stockSplitActive = false;
+        let stockDirectMix = false;
 
         if (mixMode === 'direct') {
             if (vDirect <= 0) {
@@ -1466,7 +1486,7 @@
             }
             guard.style.display = 'none';
 
-            // Klasifikasi pupuk ke 2 wadah induk (anti-endapan Ca vs P/S)
+            // Klasifikasi pupuk ke 2 wadah (anti-endapan Ca vs P/S)
             const grpA = [], grpB = [];
             items.forEach(it => {
                 const psVal = (it.h[1] || 0) + (it.h[5] || 0);
@@ -1479,10 +1499,106 @@
             const wA = grpA.reduce((s, it) => s + it.g, 0);
             const wB = grpB.reduce((s, it) => s + it.g, 0);
             const aHasCa = grpA.some(it => (it.h[3] || 0) > 0);
-            const splitActive = aHasCa && grpB.length > 0;
+            const vesselSingle = stockVessel === 'single';
+            const splitActive = !vesselSingle && aHasCa && grpB.length > 0;
             stockSplitActive = splitActive;
             const shareA = splitActive ? wA / totalW : 0;
             const shareB = splitActive ? wB / totalW : 0;
+
+            const fmtL = v => `${Number(v.toFixed(2))} L`;
+            const fmtMl = v => `${Math.round(v * 1000).toLocaleString('id-ID')} ml`;
+            const tanamanPerTangki = vTangki / literPerTanaman;
+            const totalTanks = totalAirLahan / vTangki;
+            const totalFullTanks = Math.floor(totalTanks + 1e-9);
+            const remTanks = Math.max(0, totalTanks - totalFullTanks);
+            const hasFinalPartial = remTanks > 0.05;
+            const remAirL = remTanks * vTangki;
+            const tnmPartial = remAirL / literPerTanaman;
+
+            const showCaWarning = () => {
+                if (splitActive) {
+                    warnCa.className = 'status warn';
+                    warnCa.style.display = 'block';
+                    warnCa.innerText = `⚠️ CAMPURAN Ca + P/S TERDETEKSI: Racikan dipecah menjadi 2 wadah — Wadah A (Kalsium & netral) dan Wadah B (Fosfat/Sulfat). Jangan digabung dalam 1 wadah; tuang berurutan ke tangki kocor.`;
+                } else if (hasCa && hasPS) {
+                    warnCa.className = 'status danger';
+                    warnCa.style.display = 'block';
+                    warnCa.innerText = `⚠️ POTENSI ENDAPAN (Ca vs P/S): Racikan mengandung Kalsium (${caNames.join(', ')}) dan Fosfat/Sulfat (${psNames.join(', ')}). Jangan dicampur dalam 1 tong induk pekat! Pisahkan Induk A (Ca) & Induk B (P/S), lalu gabungkan di tangki kocor berisi air.`;
+                }
+            };
+
+            // ===== JALUR 1: TOTAL AIR MUAT DI TONG → RACIKAN LANGSUNG (larutan jadi) =====
+            if (totalAirLahan <= vTongMax) {
+                stockDirectMix = true;
+                concBadge.style.display = 'block';
+                concBadge.className = 'status ok';
+                concBadge.innerText = `✅ Total air ${fmtL(totalAirLahan)} muat dalam tong ${vTongMax} L — cukup 1x racikan larutan jadi (TANPA air bersih tambahan).`;
+                showCaWarning();
+
+                const airA = totalAirLahan * shareA;
+                const airB = totalAirLahan * shareB;
+                const pupukA = totalPupukLahan * shareA;
+                const pupukB = totalPupukLahan * shareB;
+                const caBItems = grpB.filter(it => (it.h[3] || 0) > 0);
+
+                txt += `MODE B: RACIKAN LANGSUNG DI TONG (Larutan Jadi)\n${phaseTxt} (SLOT ${activeSlot + 1})\n`;
+                txt += `Kebutuhan: ${t.toLocaleString('id-ID')} Tanaman • Total Pupuk: ${Number(totalPupukLahan.toFixed(1)).toLocaleString('id-ID')} gr • Total Air: ${Number(totalAirLahan.toFixed(1)).toLocaleString('id-ID')} L\n`;
+                txt += `Cek Kapasitas: ${Number(totalAirLahan.toFixed(1))} L ≤ Tong ${vTongMax} L → Cukup 1x Racikan (bukan larutan induk)\n`;
+                txt += `Perhitungan Tangki: ${Number(totalAirLahan.toFixed(1))} ÷ ${vTangki} = ${Number(totalTanks.toFixed(2))} → ${totalFullTanks} tangki penuh${hasFinalPartial ? ` + 1 tangki sisa ${fmtL(remAirL)} (±${Number(tnmPartial.toFixed(1))} Tnm)` : ''}\n`;
+                txt += `--------------------------\n`;
+                txt += `1. RACIKAN DI TONG — larutkan pupuk langsung ke air jadi:\n`;
+
+                if (splitActive) {
+                    txt += `   🧪 WADAH A — Kalsium & Netral (±${fmtL(airA)} air):\n`;
+                    grpA.forEach(it => {
+                        txt += `      - ${it.n}: ${Number((it.g / 1000) * totalPupukLahan).toFixed(1)} gr\n`;
+                    });
+                    txt += `      Total: ${Number(pupukA.toFixed(1))} gr\n`;
+                    txt += `   🧪 WADAH B — Fosfat/Sulfat (±${fmtL(airB)} air):\n`;
+                    grpB.forEach(it => {
+                        txt += `      - ${it.n}: ${Number((it.g / 1000) * totalPupukLahan).toFixed(1)} gr\n`;
+                    });
+                    txt += `      Total: ${Number(pupukB.toFixed(1))} gr\n`;
+                    if (caBItems.length) {
+                        txt += `   ⚠️ ${caBItems.map(i => i.n).join(', ')} mengandung Ca ikut masuk Wadah B — aduk cepat & jangan didiamkan.\n`;
+                    }
+                    txt += `   👉 Aduk masing-masing wadah terpisah, JANGAN dicampur jadi 1 wadah.\n`;
+                } else {
+                    txt += `   (±${fmtL(totalAirLahan)} air):\n`;
+                    items.forEach(it => {
+                        txt += `   - ${it.n}: ${Number((it.g / 1000) * totalPupukLahan).toFixed(1)} gr\n`;
+                    });
+                    txt += `   Total: ${Number(totalPupukLahan.toFixed(1))} gr\n`;
+                }
+
+                txt += `--------------------------\n`;
+                txt += `2. TUANG KE TANGKI KOCOR (${vTangki} L — ±${Number(tanamanPerTangki.toFixed(1))} Tnm/tangki):\n`;
+                if (splitActive) {
+                    const pourA = vTangki * shareA;
+                    const pourB = vTangki * shareB;
+                    txt += `   🧪 Tuang Larutan A: ${fmtL(pourA)} (${fmtMl(pourA)})\n`;
+                    txt += `   🧪 Tuang Larutan B: ${fmtL(pourB)} (${fmtMl(pourB)})\n`;
+                    txt += `   ✅ Total ${fmtL(vTangki)} per tangki — TANPA air bersih tambahan\n`;
+                } else {
+                    txt += `   Tuang larutan jadi ${fmtL(vTangki)} (${fmtMl(vTangki)}) per tangki\n`;
+                    txt += `   ✅ Cukup ±${Number(tanamanPerTangki.toFixed(1))} tanaman/tangki — TANPA air bersih tambahan\n`;
+                }
+
+                if (hasFinalPartial) {
+                    txt += `--------------------------\n`;
+                    txt += `3. TANGKI TERAKHIR (${fmtL(remAirL)} — ±${Number(tnmPartial.toFixed(1))} Tnm):\n`;
+                    if (splitActive) {
+                        txt += `   Larutan A ${fmtL(remAirL * shareA)} + Larutan B ${fmtL(remAirL * shareB)}\n`;
+                    } else {
+                        txt += `   Larutan jadi ${fmtL(remAirL)} (${fmtMl(remAirL)})\n`;
+                    }
+                } else {
+                    txt += `--------------------------\n`;
+                    txt += `3. JUMLAH TANGKI: ${totalFullTanks}x tangki penuh (${vTangki} L) untuk ${t.toLocaleString('id-ID')} tanaman.\n`;
+                }
+                txt += `\n👉 Larutan sudah jadi penuh — langsung tuang ke alat kocor, TIDAK dicampur air bersih.`;
+            } else {
+            // ===== JALUR 2: TOTAL AIR > TONG → LARUTAN INDUK (konsentrat + encer) =====
             const effTongMax = splitActive ? vTongMax / Math.max(shareA, shareB) : vTongMax;
 
             let plan = null;
@@ -1518,24 +1634,10 @@
                 concBadge.innerText += ` • Terbagi 2 wadah: A ${Number((chosenTongFillL * shareA).toFixed(1))} L + B ${Number((chosenTongFillL * shareB).toFixed(1))} L per batch`;
             }
 
-            if (splitActive) {
-                warnCa.className = 'status warn';
-                warnCa.style.display = 'block';
-                warnCa.innerText = `⚠️ CAMPURAN Ca + P/S TERDETEKSI: Racikan dipecah menjadi 2 wadah induk — Wadah A (Kalsium & pupuk netral) dan Wadah B (Fosfat/Sulfat). Jangan digabung dalam 1 wadah; tuang berurutan ke tangki kocor berisi air bersih.`;
-            } else if (hasCa && hasPS) {
-                warnCa.className = 'status danger';
-                warnCa.style.display = 'block';
-                warnCa.innerText = `⚠️ POTENSI ENDAPAN (Ca vs P/S): Racikan mengandung Kalsium (${caNames.join(', ')}) dan Fosfat/Sulfat (${psNames.join(', ')}). Jangan dicampur dalam 1 tong induk pekat! Pisahkan Induk A (Ca) & Induk B (P/S), lalu gabungkan di tangki kocor berisi air bersih.`;
-            }
+            showCaWarning();
+
 
             const airBersihL = vTangki - chosenTakeL;
-            const tanamanPerTangki = vTangki / literPerTanaman;
-            const totalTanks = totalAirLahan / vTangki;
-            const totalFullTanks = Math.floor(totalTanks + 1e-9);
-            const remTanks = Math.max(0, totalTanks - totalFullTanks);
-            const hasFinalPartial = remTanks > 0.05;
-            const remAirL = remTanks * vTangki;
-            const tnmPartial = remAirL / literPerTanaman;
             const indukPerTankL = tanksPerBatch > 0 ? chosenTongFillL / tanksPerBatch : 0;
 
             // Simulasi alokasi tangki per batch: sisa induk dibawa ke batch berikutnya
@@ -1553,9 +1655,6 @@
                 batchPlan.push({ nFull, frac, partial });
                 carry = frac;
             }
-
-            const fmtL = v => `${Number(v.toFixed(2))} L`;
-            const fmtMl = v => `${Math.round(v * 1000).toLocaleString('id-ID')} ml`;
 
             txt += `MODE B: LARUTAN INDUK ADAPTIF\n${phaseTxt} (SLOT ${activeSlot + 1})\n`;
             txt += `Kebutuhan: ${t.toLocaleString('id-ID')} Tanaman • Total Pupuk: ${Number(totalPupukLahan.toFixed(1)).toLocaleString('id-ID')} gr • Total Air: ${Number(totalAirLahan.toFixed(1)).toLocaleString('id-ID')} L\n`;
@@ -1630,12 +1729,17 @@
             if (batches > 1) {
                 txt += `\n--------------------------\n🔁 Ulangi langkah 1 & 2 untuk batch 2 s/d ${batches} (total ${batches} batch) hingga seluruh lahan selesai. Sisa induk tiap batch dibawa ke batch berikutnya — tidak ada larutan induk yang terbuang.`;
             }
+            }
         }
 
         rep.innerText = txt;
         rep.style.display = 'block';
         if (mixMode === 'direct') {
             subtleNote.innerText = `Urutan: isi ½ wadah air bersih → tuang larutan induk/pupuk → aduk rata → penuhi air hingga ${activeVesselSize} L.`;
+        } else if (stockDirectMix && stockSplitActive) {
+            subtleNote.innerText = `Racik 2 wadah di tong: A (Kalsium/netral) dan B (P/S) masing-masing dengan air proporsional → aduk terpisah → tuang A + B ke tangki kocor yang sama. TANPA air bersih tambahan.`;
+        } else if (stockDirectMix) {
+            subtleNote.innerText = `Racik larutan jadi di tong sesuai total kebutuhan → aduk rata → tuang langsung ke alat kocor. TANPA air bersih tambahan.`;
         } else if (stockSplitActive) {
             subtleNote.innerText = `Urutan per tangki: isi ½ air bersih → tuang Induk A → aduk rata → tambah air hingga ¾ tangki → tuang Induk B → aduk rata → penuhi air hingga ${activeVesselSize} L. Sisa Induk A/B tiap batch disimpan & digabung ke batch berikutnya.`;
         } else {
