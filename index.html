@@ -58,6 +58,9 @@
             max-height: 92vh; overflow-y: auto;
         }
         .welcome-box h2 { color: var(--accent); margin-top: 0; font-size: 1.25rem; }
+        .brand-logo { display: block; object-fit: contain; }
+        .welcome-logo { width: 76px; height: 76px; margin: 0 auto 10px; }
+        .header-logo { width: 40px; height: 40px; }
         .welcome-box p, .guide-list { font-size: 13px; line-height: 1.55; color: #334155; text-align: left; margin: 10px 0; }
         .guide-list { padding-left: 18px; }
         .guide-list li { margin-bottom: 6px; }
@@ -314,6 +317,7 @@
         .btn-50 { background: var(--green); color: #fff; font-weight: 800; }
 
         .report { margin-top: 14px; padding: 14px; background: var(--input-bg); border-radius: 12px; font-size: 12.5px; line-height: 1.6; font-family: monospace; white-space: pre-wrap; color: var(--text); font-weight: 700; border: 1px solid var(--border); border-left: 5px solid var(--green); }
+        .mix-water-highlight { color: #14532d; font-weight: 900; background: #dcfce7; }
         .final-tools { width: 100%; margin-top: 12px; display: none; flex-direction: column; gap: 9px; }
         .btn-big { width: 100%; padding: 14px; border-radius: 10px; border: none; font-weight: bold; color: white; cursor: pointer; background: #7c3aed; font-size: 13.5px; text-transform: uppercase; }
         .btn-full-img { background: #0f172a; }
@@ -363,6 +367,7 @@
 <!-- MODAL PANDUAN 1 HALAMAN -->
 <div class="welcome-overlay" id="welcomeOverlay">
     <div class="welcome-box">
+        <img class="brand-logo welcome-logo" src="./logo.png" alt="Logo Clipsmart">
         <h2>🌱 Panduan Singkat Clipsmart v1.3</h2>
         <div style="font-size: 11px; color: var(--muted); margin-top: -6px; margin-bottom: 8px;">Versi 1.3 • Dibuat: 8 Desember 2026</div>
         <p>Aplikasi racik formula pupuk (basis 1000g), kalkulasi biaya lahan, hingga takaran pencampuran tangki &amp; larutan induk.</p>
@@ -424,7 +429,7 @@
                     <button class="btn-guide-mini" onclick="openWelcomePopup()">📖 Panduan</button>
                 </div>
             </div>
-            <h1 style="margin: 0; font-size: 1.25rem; color: var(--text); letter-spacing: 0.8px;">GRADE CALCULATOR</h1>
+            <h1 style="margin: 0; font-size: 1.25rem; color: var(--text); letter-spacing: 0.8px; display:flex; align-items:center; justify-content:center; gap:8px;"><img class="brand-logo header-logo" src="./logo.png" alt="">GRADE CALCULATOR</h1>
             <div style="font-size: 10.5px; color: var(--muted); font-weight: 600; margin-top: 2px;">Versi 1.3 • 8 Desember 2026</div>
             <div class="phase-prompt" id="phasePromptText">WAJIB PILIH FASE PERTUMBUHAN:</div>
             <div class="phase-group" id="phaseGroupBtn">
@@ -1449,7 +1454,7 @@
                 txt += `Kebutuhan Lahan: ${fullTongs}x isi penuh`;
                 if (hasPartial) txt += ` + 1x sisa (${Number(remAir.toFixed(2))} L)`;
                 txt += `\n--------------------------\n`;
-                txt += `TAKARAN PER 1 WADAH PENUH (${vDirect} L):\n`;
+                txt += `TAKARAN PUPUK PER 1 WADAH (${vDirect} L AIR):\n`;
                 items.forEach(it => {
                     const grProd = (it.g / 1000) * grPerTong;
                     txt += `- ${it.n}: ${Number(grProd.toFixed(2))} gr\n`;
@@ -1732,7 +1737,7 @@
             }
         }
 
-        rep.innerText = txt;
+        rep.innerHTML = formatMixReportHtml(txt);
         rep.style.display = 'block';
         if (mixMode === 'direct') {
             subtleNote.innerText = `Urutan: isi ½ wadah air bersih → tuang larutan induk/pupuk → aduk rata → penuhi air hingga ${activeVesselSize} L.`;
@@ -1853,7 +1858,7 @@
         sec3.innerHTML = `
             <div class="full-sec-title">3. Panduan Pencampuran &amp; Kocor</div>
             ${warnText ? `<div style="background:#fef2f2; border:1px solid #dc2626; color:#b91c1c; padding:7px; border-radius:6px; font-size:10.5px; font-weight:bold; margin-bottom:7px;">${escapeHtml(warnText)}</div>` : ''}
-            <pre style="margin:0; font-family:monospace; font-size:11px; white-space:pre-wrap; color:#0f172a; line-height:1.5;">${escapeHtml(mixText)}</pre>
+            <pre style="margin:0; font-family:monospace; font-size:11px; white-space:pre-wrap; color:#0f172a; line-height:1.5;">${formatMixReportHtml(mixText)}</pre>
             <div style="margin-top:6px; font-size:10px; color:#64748b;">${escapeHtml(noteText)}</div>
         `;
         wrap.appendChild(sec3);
@@ -2005,6 +2010,13 @@
 
     function escapeHtml(str) {
         return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatMixReportHtml(text) {
+        return text.split('\n').map(line => {
+            const safeLine = escapeHtml(line);
+            return /\bair\b/i.test(line) ? `<strong class="mix-water-highlight">${safeLine}</strong>` : safeLine;
+        }).join('<br>');
     }
 
     function exportAllSlotsExcel() {
