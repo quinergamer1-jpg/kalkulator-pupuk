@@ -1,9 +1,10 @@
-const CACHE_NAME = 'clipsmart-pupuk-v14';
+const CACHE_NAME = 'clipsmart-pupuk-v18';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
   './logo.png',
+  './welcome.mp3',
   './icon-192-v3.png',
   './icon-512-v3.png',
   'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'
@@ -31,6 +32,26 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+
+  const requestUrl = new URL(event.request.url);
+  if (requestUrl.origin === self.location.origin && requestUrl.pathname.endsWith('/welcome.mp3')) {
+    event.respondWith(
+      fetch(event.request, { cache: 'reload' }).then((networkResponse) => {
+        if (networkResponse && networkResponse.ok) {
+          const responseToCache = networkResponse.clone();
+          event.waitUntil(
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache))
+          );
+        }
+        return networkResponse;
+      }).catch(async (error) => {
+        const cachedResponse = await caches.match(event.request);
+        if (cachedResponse) return cachedResponse;
+        throw error;
+      })
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {

@@ -166,9 +166,9 @@
             box-shadow: 0 2px 8px rgba(0,0,0,0.04);
         }
         .header-top {
-            display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 6px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 10px; gap: 8px;
         }
-        .social-group { display: flex; gap: 7px; flex-wrap: wrap; }
+        .social-group { display: flex; flex: 1 1 180px; gap: 7px; flex-wrap: wrap; }
         .social-link {
             background: var(--input-bg); padding: 8px 10px; border-radius: 8px;
             text-decoration: none; font-weight: 900; display: flex;
@@ -187,8 +187,26 @@
         .social-link:focus-visible, .social-btn:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
         .social-link .icon-svg { width: 18px; height: 18px; flex: 0 0 auto; fill: currentColor; }
         .btn-guide-mini {
+            display: inline-flex; align-items: center; justify-content: center;
+            vertical-align: middle; line-height: 1.2;
             background: #1e293b; color: #fff; border: none;
-            padding: 7px 10px; border-radius: 8px; font-size: 10.5px; font-weight: bold; cursor: pointer;
+            min-height: 36px; padding: 9px 10px 5px; border-radius: 8px; font-size: 10.5px;
+            font-weight: bold; cursor: pointer; white-space: nowrap; text-align: center;
+        }
+        .header-actions {
+            display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center;
+            justify-content: center; gap: 6px;
+        }
+        .header-actions .btn-guide-mini {
+            text-align: center;
+        }
+        @media (max-width: 380px) {
+            .header-top { align-items: stretch; }
+            .social-group, .header-actions { flex: 1 1 100%; width: 100%; }
+            .social-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .header-actions { justify-content: center; }
+            .header-actions .btn-guide-mini { flex: 1 1 0; max-width: 132px; }
+            .social-link { justify-content: center; text-align: center; }
         }
 
         .phase-prompt {
@@ -420,6 +438,7 @@
         <button class="btn-start-app" onclick="closeWelcomePopup()">OK, MULAI RACIK</button>
     </div>
 </div>
+<audio id="welcomeAudio" preload="auto" src="./welcome.mp3"></audio>
 
 <!-- NAVIGASI 3 TAB -->
 <div class="tab-navigation" id="navigationTabsBar">
@@ -456,7 +475,7 @@
                         TikTok
                     </a>
                 </div>
-                <div style="display:flex; gap:6px; align-items:center;">
+                <div class="header-actions">
                     <button id="btnInstallPwa" class="btn-guide-mini" style="display:none; background:#16a34a;" onclick="installPwa()">📲 Install</button>
                     <button class="btn-guide-mini" onclick="openWelcomePopup()">📖 Panduan</button>
                 </div>
@@ -722,6 +741,13 @@
         const hide = document.getElementById('chkHideGuide').checked;
         localStorage.setItem('cs_hide_welcome', hide ? '1' : '0');
         document.getElementById('welcomeOverlay').classList.remove('open');
+
+        const audio = document.getElementById('welcomeAudio');
+        audio.currentTime = 0;
+        audio.play().catch(error => {
+            console.error('Audio sambutan gagal diputar:', error);
+            alert('Audio sambutan tidak dapat diputar. Aplikasi tetap bisa digunakan.');
+        });
     }
 
     function loadSlotsStorage() {
@@ -2170,16 +2196,40 @@
         e.preventDefault();
         deferredPwaPrompt = e;
         const btn = document.getElementById('btnInstallPwa');
-        if (btn) btn.style.display = 'inline-block';
+        if (btn && !isAppInstalled()) btn.style.display = 'inline-flex';
     });
 
+    window.addEventListener('appinstalled', () => {
+        deferredPwaPrompt = null;
+        const btn = document.getElementById('btnInstallPwa');
+        if (btn) btn.style.display = 'none';
+    });
+
+    function isAppInstalled() {
+        return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    }
+
+    if (isAppInstalled()) {
+        const btn = document.getElementById('btnInstallPwa');
+        if (btn) btn.style.display = 'none';
+    }
+
     function installPwa() {
-        if (!deferredPwaPrompt) return;
-        deferredPwaPrompt.prompt();
-        deferredPwaPrompt.userChoice.then(() => {
-            deferredPwaPrompt = null;
+        if (!deferredPwaPrompt) {
+            alert('Instalasi belum tersedia dari tombol ini. Coba pasang melalui menu browser: "Install app" atau "Tambahkan ke layar utama".');
+            return;
+        }
+        const installPrompt = deferredPwaPrompt;
+        deferredPwaPrompt = null;
+        installPrompt.prompt();
+        installPrompt.userChoice.then((choice) => {
             const btn = document.getElementById('btnInstallPwa');
-            if (btn) btn.style.display = 'none';
+            if (!btn) return;
+            if (choice.outcome === 'accepted' || isAppInstalled()) {
+                btn.style.display = 'none';
+            } else {
+                btn.style.display = 'inline-flex';
+            }
         });
     }
 
