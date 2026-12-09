@@ -1,4 +1,4 @@
-const CACHE_NAME = 'clipsmart-pupuk-v26';
+const CACHE_NAME = 'clipsmart-pupuk-v27';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
