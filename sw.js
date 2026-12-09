@@ -1,7 +1,12 @@
-const CACHE_NAME = 'clipsmart-pupuk-v19';
+const CACHE_NAME = 'clipsmart-pupuk-v26';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
+  './spray.html',
+  './spray-calculator.html',
+  './spray.css',
+  './spray.js',
+  './spray-calculator.js',
   './manifest.json',
   './logo.png',
   './welcome.mp3',

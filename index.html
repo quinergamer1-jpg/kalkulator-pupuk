@@ -108,6 +108,25 @@
             z-index: 1000;
             box-shadow: 0 2px 6px rgba(0,0,0,0.04);
         }
+        .module-navigation {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 480px;
+            padding: 8px 12px;
+            background: #e8f5e9;
+            color: #166534;
+            font-size: 12px;
+            font-weight: 800;
+        }
+        .module-navigation a {
+            padding: 7px 10px;
+            border-radius: 7px;
+            background: #166534;
+            color: #fff;
+            text-decoration: none;
+        }
         .tab-btn {
             flex: 1;
             padding: 14px 6px;
@@ -464,6 +483,11 @@
 <div id="appNotice" class="app-notice" role="alert" aria-live="assertive" hidden></div>
 
 <!-- NAVIGASI 3 TAB -->
+<div class="module-navigation">
+    <span>RACIKAN PUPUK</span>
+    <a href="./spray-calculator.html">KALKULATOR SPRAY →</a>
+    <a href="./spray.html">CATAT APLIKASI →</a>
+</div>
 <div class="tab-navigation" id="navigationTabsBar">
     <button class="tab-btn active" id="tab1" onclick="switchTab(1)">1. FORMULA</button>
     <button class="tab-btn" id="tab2-btn" onclick="switchTab(2)">2. BIAYA</button>
@@ -704,6 +728,8 @@
     </div>
 
     <div class="tools-stack" style="padding:0; margin-top:12px;">
+        <button class="btn-big" onclick="handoffToFieldLog('kocor')">🧾 TERUSKAN RACIKAN SEBAGAI RENCANA KOCOR</button>
+        <button class="btn-big" onclick="handoffToFieldLog('tabur')">🧾 TERUSKAN KOMPOSISI SEBAGAI ACUAN TABUR</button>
         <button class="btn-big btn-full-img" onclick="exportCompleteReportImage()">🖼️ SIMPAN GAMBAR LENGKAP (1-2-3)</button>
         <button class="btn-big" onclick="saveMixImage()">📸 Simpan Gambar Pencampuran Saja</button>
         <button class="btn-big btn-copy" onclick="copyReportText('mixReport')">📋 Salin Teks Pencampuran</button>
@@ -1493,6 +1519,63 @@
         const hasFieldData = (t > 0 && d > 0 && vAir > 0);
 
         return { items, totalW, sums, hasCa, hasPS, caNames, psNames, t, d, vAir, vDirect, vTongMax, vTangki, stockBatch, stockVessel, hasFieldData };
+    }
+
+    function handoffToFieldLog(method) {
+        const data = computeMixingData();
+        const isTabur = method === 'tabur';
+        if (Math.abs(1000 - data.totalW) >= 0.1 || data.totalW <= 0 || data.t <= 0 || data.d <= 0 || (!isTabur && data.vAir <= 0)) {
+            showAppNotice(isTabur
+                ? 'Lengkapi formula 1000g, jumlah tanaman/titik, dan dosis sebelum meneruskan acuan Tabur.'
+                : 'Lengkapi formula 1000g, data dosis/tanaman, dan air per tanaman sebelum meneruskan rencana Kocor.');
+            return;
+        }
+        const totalFertilizer = data.t * data.d;
+        const waterL = isTabur ? 0 : data.t * data.vAir / 1000;
+        const items = data.items.filter(item => item.n && item.g > 0).map(item => {
+            const quantity = Number(((item.g / 1000) * totalFertilizer).toFixed(3));
+            return {
+                name: item.n,
+                quantity,
+                plannedQuantity: quantity,
+                unit: 'g',
+                category: 'Pupuk',
+                compositionRatio: Number((item.g / 1000).toFixed(8))
+            };
+        });
+        const draft = {
+            source: `Racikan ${activeSlot + 1}`,
+            method: isTabur ? 'tabur' : 'kocor',
+            technique: isTabur ? 'tugal' : '',
+            plantCount: data.t,
+            applicationPoints: isTabur ? data.t : null,
+            waterL: Number(waterL.toFixed(3)) || null,
+            items,
+            estimate: {
+                source: `Racikan ${activeSlot + 1}`,
+                waterTotalL: Number(waterL.toFixed(3)) || null,
+                plantCount: data.t,
+                applicationPoints: isTabur ? data.t : null,
+                totalFertilizer: Number(totalFertilizer.toFixed(3)),
+                basis: isTabur ? 'formula-per-tanaman' : 'formula-kocor',
+                doseBasis: isTabur ? 'point' : null,
+                doseRate: isTabur ? data.d : null,
+                items: items.map(item => ({
+                    name: item.name,
+                    quantity: item.plannedQuantity,
+                    unit: item.unit,
+                    category: item.category,
+                    compositionRatio: item.compositionRatio
+                }))
+            }
+        };
+        try {
+            localStorage.setItem('cs_application_draft_v1', JSON.stringify(draft));
+            window.location.href = './spray.html';
+        } catch (error) {
+            console.error('Racikan gagal diteruskan ke catatan aplikasi:', error);
+            showAppNotice('Racikan tidak dapat diteruskan. Periksa penyimpanan browser, lalu coba lagi.');
+        }
     }
 
     function findBestStockPlan(batches, vTongMax, vTangki, totalAirLahan, totalPupukLahan) {

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#166534">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="stylesheet" href="./spray.css">
+    <title>Catatan Aplikasi - Clipsmart</title>
+</head>
+<body>
+    <main class="app">
+        <header class="topbar">
+            <div>
+                <a class="back-link" href="./index.html">← Racikan Pupuk</a>
+                <a class="back-link" href="./spray-calculator.html"> · Kalkulator Spray</a>
+                <h1>Catatan Aplikasi</h1>
+                <p>Catat pemakaian aktual per lahan; tiap metode menampilkan isian yang diperlukan.</p>
+            </div>
+            <button id="newSessionBtn" class="primary">＋ Sesi Baru</button>
+        </header>
+
+        <section class="panel" aria-labelledby="usageTitle">
+            <h2 id="usageTitle">Cara mencatat pemakaian di lapangan</h2>
+            <ol class="steps">
+                <li>Isi penanda lahan, tanggal, dan metode. Untuk Tabur, pilih teknik sebar, tugal, atau pupuk dasar.</li>
+                <li>Opsional: bawa skenario Spray atau formula Kocor/Tabur ke sini sebagai acuan. Periksa dan koreksi jumlahnya menjadi aktual.</li>
+                <li>Isi air per tangki/racik dan jumlah pengulangannya untuk Spray/Kocor. Tabur memakai luas atau titik bila diketahui, bukan air.</li>
+                <li>Ketik nama produk untuk melihat saran Master Produk, atau ketik nama produk baru. Masukkan jumlah yang benar-benar dipakai pada racikan ini.</li>
+                <li>Tekan konfirmasi setelah memeriksa data. Untuk racikan berikutnya, pilih <strong>Racik lagi / batch berbeda</strong>. Sinkronkan ke Sheet saat URL dan PIN sudah diatur.</li>
+            </ol>
+        </section>
+
+        <section class="panel" aria-labelledby="sessionTitle">
+            <h2 id="sessionTitle">Sesi aplikasi</h2>
+            <div class="form-grid">
+                <label>Nama / penanda lahan
+                    <input id="landInput" maxlength="80" placeholder="Contoh: Lahan Cabai A">
+                </label>
+                <label>Tanggal
+                    <input id="dateInput" type="date">
+                </label>
+                <label>Metode aplikasi
+                    <select id="methodInput">
+                        <option value="spray">Spray / semprot</option>
+                        <option value="kocor">Kocor</option>
+                        <option value="tabur">Tabur</option>
+                    </select>
+                </label>
+                <label id="taburTechniqueField" hidden>Teknik tabur
+                    <select id="taburTechniqueInput">
+                        <option value="sebar">Tabur sebar</option>
+                        <option value="tugal">Tugal / lubang</option>
+                        <option value="pupuk_dasar">Pupuk dasar</option>
+                    </select>
+                </label>
+                <label id="plantCountField" class="wide">Jumlah tanaman terlayani (opsional; untuk biaya per tanaman)
+                    <input id="plantCountInput" type="number" min="1" step="1" inputmode="numeric" placeholder="Contoh: 1.000">
+                </label>
+                <div id="taburMeasureFields" class="form-grid wide" hidden>
+                    <label>Luas Tabur (m², opsional)
+                        <input id="areaM2Input" type="number" min="0" step="any" inputmode="decimal" placeholder="Contoh: 500">
+                    </label>
+                    <label>Jumlah lubang/titik (opsional)
+                        <input id="applicationPointsInput" type="number" min="1" step="1" inputmode="numeric" placeholder="Contoh: 1.000">
+                    </label>
+                    <label id="taburAreaDoseField">Dosis total campuran (g/m², opsional)
+                        <input id="taburAreaDoseInput" type="number" min="0" step="any" inputmode="decimal" placeholder="Isi sesuai formula/label">
+                    </label>
+                    <label id="taburPointDoseField" hidden>Dosis total campuran (g/titik, opsional)
+                        <input id="taburPointDoseInput" type="number" min="0" step="any" inputmode="decimal" placeholder="Isi sesuai formula/label">
+                    </label>
+                </div>
+                <label class="wide">Catatan sesi (opsional)
+                    <input id="noteInput" maxlength="300" placeholder="Catatan lapangan">
+                </label>
+            </div>
+            <div class="button-row">
+                <button id="saveSessionBtn" hidden>Simpan perubahan sesi</button>
+            </div>
+            <p id="sessionStatus" class="status" role="status">Isi detail lahan, lalu masukkan produk di bawah. Sesi dibuat saat pemakaian pertama dikonfirmasi.</p>
+        </section>
+
+        <section id="batchPanel" class="panel" aria-labelledby="batchTitle">
+            <h2 id="batchTitle">Racikan / pemakaian pertama</h2>
+            <p id="methodInstructions" class="hint">Tinjau jumlah aktual sebelum mengonfirmasi pemakaian.</p>
+            <div id="draftEstimatePanel" class="estimate-panel" hidden></div>
+            <p class="hint">Nama produk memakai saran pencarian: mulai ketik untuk melihat produk Master/riwayat, lalu pilih. Produk yang belum ada boleh langsung diketik.</p>
+            <div class="form-grid">
+                <label id="waterField">Air per tangki / racikan (liter)
+                    <input id="waterInput" type="number" min="0" step="any" inputmode="decimal" placeholder="Contoh: 16">
+                </label>
+                <label id="repeatField">Jumlah tangki/racikan dengan takaran sama
+                    <input id="repeatInput" type="number" min="1" step="1" value="1" inputmode="numeric">
+                </label>
+            </div>
+            <div id="quickVolumes" class="quick-volumes" aria-label="Pilihan cepat volume air">
+                <span>Isi cepat:</span>
+                <button type="button" data-water-volume="15">15 L</button>
+                <button type="button" data-water-volume="16">16 L</button>
+                <button type="button" data-water-volume="20">20 L</button>
+                <button type="button" data-water-volume="100">100 L</button>
+                <button type="button" data-water-volume="200">200 L</button>
+            </div>
+            <div id="productRows" class="product-list"></div>
+            <div class="button-row">
+                <button id="addProductBtn">＋ Tambah produk</button>
+                <button id="saveBatchBtn" class="primary">Buat sesi &amp; konfirmasi pemakaian</button>
+            </div>
+            <p class="hint safety-note">Masukkan dosis mengikuti label produk atau arahan ahli. Aplikasi menghitung kebutuhan, bukan merekomendasikan dosis.</p>
+        </section>
+
+        <section id="summaryPanel" class="panel" hidden aria-labelledby="summaryTitle">
+            <div class="section-heading">
+                <h2 id="summaryTitle">Rekap sesi</h2>
+                <span id="syncBadge" class="badge">Lokal</span>
+            </div>
+            <div id="sessionSummary" class="summary-card"></div>
+            <div class="button-row">
+                <button id="addBatchBtn" class="primary">＋ Racik lagi / batch berbeda</button>
+                <button id="imageBtn">Simpan gambar</button>
+                <button id="copyBtn">Salin rekap untuk Gemini</button>
+                <button id="csvBtn">Ekspor CSV</button>
+            </div>
+            <h3>Batch terkonfirmasi</h3>
+            <div id="batchList" class="batch-list"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="historyTitle">
+            <div class="section-heading">
+                <h2 id="historyTitle">Riwayat di perangkat</h2>
+                <button id="exportAllBtn">Ekspor semua data (CSV)</button>
+            </div>
+            <div id="historyList" class="history-list"></div>
+        </section>
+
+        <details class="panel">
+            <summary><strong>Sinkron Google Sheets</strong></summary>
+            <p class="hint">Masukkan URL Web App Apps Script dan PIN yang diatur di Apps Script. PIN tersimpan di browser perangkat ini untuk sinkronisasi. Jangan bagikan lewat tautan; siapa pun yang memilikinya dapat mengirim data ke spreadsheet.</p>
+            <div class="form-grid">
+                <label class="wide">URL Web App
+                    <input id="scriptUrlInput" type="url" autocomplete="url" placeholder="https://script.google.com/macros/s/.../exec">
+                </label>
+                <label>PIN
+                    <input id="pinInput" type="password" autocomplete="current-password">
+                </label>
+            </div>
+            <div class="button-row">
+                <button id="saveSyncSettingsBtn">Simpan pengaturan di perangkat</button>
+                <button id="syncBtn" class="primary">Sinkron sekarang</button>
+                <button id="backupBtn">Backup JSON lokal</button>
+                <label class="file-button">Pulihkan backup JSON
+                    <input id="restoreInput" type="file" accept=".json,application/json">
+                </label>
+            </div>
+            <p id="syncStatus" class="status" role="status">Belum disinkronkan.</p>
+        </details>
+
+        <details class="panel">
+            <summary><strong>Master Produk &amp; Harga</strong></summary>
+            <p class="hint">Harga yang tersimpan di perangkat dipakai saat offline. Simpan perubahan di sini; perubahan akan masuk antrean dan diperbarui ke Sheet saat sinkron. Biaya aktivitas lama tidak berubah.</p>
+            <div class="form-grid">
+                <label class="wide">Pilih produk untuk diubah
+                    <select id="masterProductSelect">
+                        <option value="">＋ Produk baru</option>
+                    </select>
+                </label>
+                <label>Nama produk
+                    <input id="masterNameInput" maxlength="100" placeholder="Nama produk">
+                </label>
+                <label>Kategori
+                    <select id="masterCategoryInput">
+                        <option>Pupuk</option>
+                        <option>Insektisida</option>
+                        <option>Fungisida</option>
+                        <option>Herbisida</option>
+                        <option>Lainnya</option>
+                    </select>
+                </label>
+                <label>Satuan default
+                    <select id="masterUnitInput">
+                        <option>ml</option>
+                        <option>L</option>
+                        <option>g</option>
+                        <option>kg</option>
+                        <option>pcs</option>
+                    </select>
+                </label>
+                <label>Isi kemasan
+                    <input id="masterPackageSizeInput" type="number" min="0" step="any" inputmode="decimal">
+                </label>
+                <label>Harga kemasan (Rp)
+                    <input id="masterPackagePriceInput" type="number" min="0" step="1" inputmode="numeric">
+                </label>
+                <label>Status
+                    <select id="masterActiveInput">
+                        <option value="true">Aktif</option>
+                        <option value="false">Nonaktif</option>
+                    </select>
+                </label>
+            </div>
+            <div class="button-row">
+                <button id="newMasterProductBtn">＋ Produk baru</button>
+                <button id="saveMasterProductBtn" class="primary">Simpan Master Produk</button>
+            </div>
+            <p id="productMasterStatus" class="status" role="status">Master Produk belum dimuat dari Sheet. Sinkron saat online atau tambahkan produk baru.</p>
+        </details>
+
+        <div id="captureArea" class="capture-area" aria-hidden="true"></div>
+        <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+        <datalist id="productCatalog"></datalist>
+    </main>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="./spray.js"></script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 {
-  "name": "Kalkulator Pupuk Clipsmart Pro",
-  "short_name": "Clipsmart Pupuk",
-  "description": "Kalkulator racikan pupuk basis 1000g, biaya lahan, serta pencampuran tangki & larutan induk.",
+  "name": "Clipsmart Pupuk & Catatan Aplikasi",
+  "short_name": "Clipsmart Tani",
+  "description": "Kalkulator racikan pupuk serta pencatatan pemakaian pupuk dan obat per lahan.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

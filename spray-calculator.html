@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#166534">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="stylesheet" href="./spray.css">
+    <title>Kalkulator Spray - Clipsmart</title>
+</head>
+<body>
+    <main class="app">
+        <header class="topbar">
+            <div>
+                <a class="back-link" href="./index.html">← Racikan Pupuk</a>
+                <h1>Kalkulator Spray</h1>
+                <p>Simulasikan kebutuhan produk dan biaya sebelum aplikasi. Nama lahan tidak wajib.</p>
+            </div>
+            <a class="button-link" href="./spray.html">Catat aktual →</a>
+        </header>
+
+        <section class="panel" aria-labelledby="usageTitle">
+            <h2 id="usageTitle">Cara pakai kalkulator</h2>
+            <ol class="steps">
+                <li>Tentukan total air di bagian <strong>1</strong>: air per tanaman (perlu jumlah tanaman), total air langsung, atau ukuran tangki dikali jumlah tangki.</li>
+                <li>Jika produk sudah ada di Sheet, atur URL/PIN sinkronisasi lalu perbarui katalog. Pada kolom nama, ketik beberapa huruf lalu pilih saran yang muncul. Produk baru boleh diketik langsung.</li>
+                <li>Masukkan dosis sesuai label dan volume air acuannya. Isi ukuran serta harga kemasan jika ingin menghitung biaya.</li>
+                <li>Periksa estimasi. Ekspor untuk menyimpan skenario, atau lanjutkan sebagai draf ke Catat Aktual—belum tercatat sebagai pemakaian.</li>
+            </ol>
+        </section>
+
+        <section class="panel" aria-labelledby="scenarioTitle">
+            <h2 id="scenarioTitle">1. Tentukan total air</h2>
+            <div class="form-grid">
+                <label class="wide">Label skenario (opsional; untuk gambar/CSV)
+                    <input id="scenarioLabel" maxlength="80" placeholder="Contoh: Spray minggu ke-2">
+                </label>
+                <label>Jumlah tanaman (opsional)
+                    <input id="plantCount" type="number" min="1" step="1" inputmode="numeric" placeholder="Contoh: 1.000">
+                </label>
+                <label>Cara menghitung total air
+                    <select id="waterMode">
+                        <option value="perPlant">Air per tanaman</option>
+                        <option value="total">Total air langsung</option>
+                        <option value="tanks">Ukuran tangki × jumlah tangki</option>
+                    </select>
+                </label>
+                <label id="waterPerPlantField">Air per tanaman (ml)
+                    <input id="waterPerPlantMl" type="number" min="0" step="any" inputmode="decimal" placeholder="Contoh: 200">
+                </label>
+                <label id="totalWaterField" hidden>Total air untuk seluruh aplikasi (liter)
+                    <input id="totalWaterL" type="number" min="0" step="any" inputmode="decimal" placeholder="Contoh: 200">
+                </label>
+                <label id="tankSizeField" hidden>Air per tangki (liter)
+                    <input id="tankSizeL" type="number" min="0" step="any" inputmode="decimal" value="16">
+                </label>
+                <label id="tankCountField" hidden>Jumlah tangki
+                    <input id="tankCount" type="number" min="0" step="any" inputmode="decimal" placeholder="Contoh: 12.5">
+                </label>
+            </div>
+            <p class="hint">Isi bagian ini dulu. Contoh: pilih "Total air langsung" lalu masukkan 200 L, atau pilih ukuran tangki dan jumlah tangki. Total air inilah yang dipakai untuk menghitung kebutuhan produk.</p>
+        </section>
+
+        <section class="panel" aria-labelledby="productsTitle">
+            <div class="section-heading">
+                <h2 id="productsTitle">2. Masukkan produk dan dosis label</h2>
+                <button id="syncCatalogBtn" type="button">Perbarui Master Produk</button>
+            </div>
+            <p class="hint">Masukkan dosis sesuai label. "Dosis tersebut untuk air" di tiap produk adalah acuan takaran (misalnya 1 ml untuk 20 L), bukan total air aplikasi. Total air diisi pada bagian 1. Kalkulator hanya menghitung, bukan merekomendasikan dosis atau kompatibilitas.</p>
+            <p class="hint">Produk Master muncul sebagai saran saat Anda mengetik nama. Pilih saran untuk mengisi kategori, satuan, dan harga kemasan; jika tidak ada, lanjutkan dengan nama produk yang diketik sendiri.</p>
+            <div id="calculatorProductRows" class="product-list"></div>
+            <div class="button-row">
+                <button id="addCalculatorProductBtn" type="button">＋ Tambah produk</button>
+            </div>
+            <datalist id="calculatorProductCatalog"></datalist>
+            <p id="catalogStatus" class="status" role="status">Harga memakai Master Produk tersimpan di perangkat, bila tersedia.</p>
+        </section>
+
+        <section class="panel" aria-labelledby="resultTitle">
+            <div class="section-heading">
+                <h2 id="resultTitle">3. Periksa hasil estimasi</h2>
+                <span id="priceStatus" class="badge">Estimasi saja</span>
+            </div>
+            <div id="scenarioResults" class="summary-card">
+                <p>Isi total air di bagian 1 dan dosis setiap produk di bagian 2 untuk melihat kebutuhan serta estimasi biaya.</p>
+            </div>
+            <div class="button-row">
+                <button id="imageScenarioBtn" type="button">Simpan gambar</button>
+                <button id="csvScenarioBtn" type="button">Ekspor CSV</button>
+                <button id="sendScenarioBtn" class="primary" type="button">Lanjutkan ke Catat Aktual</button>
+            </div>
+            <p class="hint">Melanjutkan ke Catat Aktual hanya membuat draf. Aktivitas baru tercatat setelah jumlah aktual dikoreksi dan dikonfirmasi.</p>
+        </section>
+
+        <details class="panel">
+            <summary><strong>Pengaturan sinkronisasi Master Produk</strong></summary>
+            <p class="hint">Pengaturan yang sama digunakan halaman Catat Aplikasi. PIN tersimpan di browser perangkat ini.</p>
+            <div class="form-grid">
+                <label class="wide">URL Web App Apps Script
+                    <input id="scriptUrl" type="url" autocomplete="url" placeholder="https://script.google.com/macros/s/.../exec">
+                </label>
+                <label>PIN
+                    <input id="scriptPin" type="password" autocomplete="current-password">
+                </label>
+            </div>
+            <div class="button-row">
+                <button id="saveSettingsBtn" type="button">Simpan pengaturan</button>
+            </div>
+        </details>
+
+        <div id="scenarioCapture" class="capture-area" aria-hidden="true"></div>
+        <div id="calculatorToast" class="toast" role="status" aria-live="polite" hidden></div>
+    </main>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="./spray-calculator.js"></script>
+</body>
+</html>
