@@ -168,13 +168,24 @@
         .header-top {
             display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 6px;
         }
-        .social-group { display: flex; gap: 6px; flex-wrap: wrap; }
+        .social-group { display: flex; gap: 7px; flex-wrap: wrap; }
         .social-link {
-            background: var(--input-bg); padding: 7px 10px; border-radius: 8px;
-            text-decoration: none; font-weight: bold; display: flex;
-            align-items: center; gap: 5px; font-size: 10px; color: var(--text);
-            border: 1px solid var(--border);
+            background: var(--input-bg); padding: 8px 10px; border-radius: 8px;
+            text-decoration: none; font-weight: 900; display: flex;
+            align-items: center; gap: 6px; font-size: 10.5px; color: #fff;
+            border: 1px solid transparent; box-shadow: 0 2px 5px rgba(15,23,42,0.18);
         }
+        .social-link.yt-btn, .social-btn.yt-btn {
+            background: #f00000; border: 2px solid #b91c1c;
+            box-shadow: 0 3px 0 #991b1b, 0 4px 8px rgba(15,23,42,0.2);
+        }
+        .social-link.tt-btn, .social-btn.tt-btn {
+            background: #050505; border: 2px solid #25f4ee;
+            box-shadow: 3px 3px 0 #fe2c55, 0 4px 8px rgba(15,23,42,0.22);
+        }
+        .social-link:hover, .social-btn:hover { filter: brightness(1.12); }
+        .social-link:focus-visible, .social-btn:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+        .social-link .icon-svg { width: 18px; height: 18px; flex: 0 0 auto; fill: currentColor; }
         .btn-guide-mini {
             background: #1e293b; color: #fff; border: none;
             padding: 7px 10px; border-radius: 8px; font-size: 10.5px; font-weight: bold; cursor: pointer;
@@ -204,9 +215,12 @@
             text-transform: uppercase;
             border: 2px solid;
         }
-        .phase-banner.veg { display: block; background: var(--green-bg); border-color: var(--green); color: #15803d; }
-        .phase-banner.trans { display: block; background: var(--accent-bg); border-color: var(--accent); color: #b45309; }
-        .phase-banner.gen { display: block; background: var(--red-bg); border-color: var(--red); color: #b91c1c; }
+        .phase-banner.veg { display: block; background: #15803d; border-color: #166534; color: #fff; }
+        .phase-banner.trans { display: block; background: #b45309; border-color: #92400e; color: #fff; }
+        .phase-banner.gen { display: block; background: #b91c1c; border-color: #991b1b; color: #fff; }
+        #captureArea.phase-veg { background: #dcfce7; }
+        #captureArea.phase-trans { background: #fef3c7; }
+        #captureArea.phase-gen { background: #fee2e2; }
 
         .phase-lock-notice {
             background: var(--accent-bg);
@@ -288,10 +302,8 @@
             box-shadow: 0 2px 8px rgba(0,0,0,0.04);
         }
         .social-header { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-        .social-btn { display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; color: white; font-weight: bold; font-size: 10px; padding: 11px 4px; border-radius: 8px; text-transform: uppercase; }
-        .yt-btn { background: var(--yt); }
-        .tt-btn { background: var(--tt); }
-        .icon-svg { width: 15px; height: 15px; fill: white; }
+        .social-btn { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; color: white; font-weight: 900; font-size: 11.5px; padding: 12px 6px; border-radius: 9px; text-transform: uppercase; box-shadow: 0 2px 6px rgba(15,23,42,0.2); }
+        .icon-svg { width: 20px; height: 20px; fill: white; flex: 0 0 auto; }
 
         .title { text-align: center; font-size: 17px; font-weight: 800; color: var(--accent); margin-bottom: 4px; text-transform: uppercase; }
         .date { text-align: center; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
@@ -343,6 +355,20 @@
         .multi-slot-card, .full-sec-card {
             background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-bottom: 12px;
         }
+        .multi-slot-card.phase-veg { background: #f0fdf4; border: 2px solid #16a34a; }
+        .multi-slot-card.phase-trans { background: #fffbeb; border: 2px solid #d97706; }
+        .multi-slot-card.phase-gen { background: #fef2f2; border: 2px solid #dc2626; }
+        .multi-slot-card.phase-unset { background: #f1f5f9; border: 2px solid #94a3b8; }
+        .multi-slot-phase { display: inline-block; padding: 4px 8px; border-radius: 6px; margin-bottom: 7px; color: #fff; font-size: 10px; font-weight: 900; letter-spacing: 0.3px; }
+        .multi-slot-phase.veg { background: #15803d; }
+        .multi-slot-phase.trans { background: #b45309; }
+        .multi-slot-phase.gen { background: #b91c1c; }
+        .multi-slot-phase.unset { background: #475569; }
+        .full-report-phase { display: inline-block; padding: 6px 14px; border-radius: 20px; color: #fff; font-weight: 900; font-size: 12px; }
+        .full-report-phase.veg { background: #15803d; }
+        .full-report-phase.trans { background: #b45309; }
+        .full-report-phase.gen { background: #b91c1c; }
+        .full-report-phase.unset { background: #475569; }
         .full-sec-title {
             font-size: 12px; font-weight: 900; color: #b45309; text-transform: uppercase;
             border-left: 4px solid #d97706; padding-left: 8px; margin: 0 0 8px 0;
@@ -421,8 +447,14 @@
         <header id="headerArea">
             <div class="header-top">
                 <div class="social-group">
-                    <a href="https://youtube.com/@clipsmartt" target="_blank" rel="noopener" class="social-link">YT Clipsmart</a>
-                    <a href="https://www.tiktok.com/@clip.smarts" target="_blank" rel="noopener" class="social-link">TikTok</a>
+                    <a href="https://youtube.com/@clipsmartt" target="_blank" rel="noopener" class="social-link yt-btn" aria-label="YouTube Clipsmart">
+                        <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                        YouTube
+                    </a>
+                    <a href="https://www.tiktok.com/@clip.smarts" target="_blank" rel="noopener" class="social-link tt-btn" aria-label="TikTok Clip Smart">
+                        <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.06-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.02 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-1.14-.32-2.4-.3-3.43.27-.77.41-1.35 1.15-1.6 2.01-.25.84-.13 1.76.29 2.5.5.83 1.39 1.43 2.33 1.58.82.13 1.67.03 2.42-.32.78-.36 1.4-1.03 1.69-1.83.25-.68.27-1.41.27-2.13.01-4.32.01-8.64.01-12.96z"/></svg>
+                        TikTok
+                    </a>
                 </div>
                 <div style="display:flex; gap:6px; align-items:center;">
                     <button id="btnInstallPwa" class="btn-guide-mini" style="display:none; background:#16a34a;" onclick="installPwa()">📲 Install</button>
@@ -790,9 +822,12 @@
         const notice = document.getElementById('phaseLockNotice');
         const prompt = document.getElementById('phasePromptText');
         const ids = ['phaseBannerT1', 'phaseBannerSummary', 'phaseBannerT2', 'phaseBannerT3'];
+        const captureArea = document.getElementById('captureArea');
+        captureArea.classList.remove('phase-veg', 'phase-trans', 'phase-gen');
 
         if (phase && phaseMeta[phase]) {
             const meta = phaseMeta[phase];
+            captureArea.classList.add('phase-' + meta.cls);
             notice.style.display = 'none';
             prompt.innerText = 'FASE TERPILIH (DAPAT DIUBAH):';
             ids.forEach(id => {
@@ -1767,18 +1802,22 @@
 
         const phase = slots[activeSlot].phase;
         const phaseTxt = phase && phaseMeta[phase] ? phaseMeta[phase].label : 'FASE: -';
-        const phaseColor = phase === 'veg' ? '#16a34a' : (phase === 'trans' ? '#d97706' : (phase === 'gen' ? '#dc2626' : '#475569'));
-
         // Header
         const head = document.createElement('div');
         head.style.cssText = 'text-align:center; border-bottom:2px solid #e2e8f0; padding-bottom:10px; margin-bottom:12px;';
+        const phaseClass = phase && phaseMeta[phase] ? phaseMeta[phase].cls : 'unset';
         head.innerHTML = `
             <div style="font-size:17px; font-weight:900; color:#0f172a;">ACUAN LENGKAP RACIKAN &amp; APLIKASI</div>
             <div style="font-size:11px; color:#64748b; margin-top:2px;">ClipSmart Digital Agriculture • ${new Date().toLocaleString('id-ID')}</div>
-            <div style="margin-top:8px; display:inline-block; padding:5px 14px; border-radius:20px; background:${phaseColor}; color:#fff; font-weight:900; font-size:12px;">
+            <div class="full-report-phase ${phaseClass}" style="margin-top:8px;">
                 ${phaseTxt} (SLOT ${activeSlot + 1})
             </div>
         `;
+        const promo = document.createElement('div');
+        promo.className = 'social-header';
+        promo.style.margin = '10px 0 0';
+        promo.innerHTML = getSocialLinksHtml();
+        head.appendChild(promo);
         wrap.appendChild(head);
 
         // Bagian 1: Formula & Grade NPK
@@ -1957,7 +1996,12 @@
 
         const header = document.createElement('div');
         header.style.cssText = 'text-align:center; margin-bottom:14px; border-bottom:2px solid #e2e8f0; padding-bottom:10px;';
-        header.innerHTML = `<div style="color:#d97706; font-weight:900; font-size:17px;">RINGKASAN 3 RACIKAN CLIPSMART</div><div style="font-size:11px; color:#64748b;">${new Date().toLocaleString('id-ID')}</div>`;
+        header.innerHTML = `<div id="multiCaptureTitle" style="color:#d97706; font-weight:900; font-size:17px;">RINGKASAN RACIKAN CLIPSMART</div><div style="font-size:11px; color:#64748b;">${new Date().toLocaleString('id-ID')}</div>`;
+        const promo = document.createElement('div');
+        promo.className = 'social-header';
+        promo.style.cssText = 'margin:10px 0 0;';
+        promo.innerHTML = getSocialLinksHtml();
+        header.appendChild(promo);
         wrap.appendChild(header);
 
         let filledCount = 0;
@@ -1967,13 +2011,18 @@
             filledCount++;
 
             const card = document.createElement('div');
-            card.className = 'multi-slot-card';
-            const pMeta = slot.phase && phaseMeta[slot.phase] ? phaseMeta[slot.phase].label : 'FASE: -';
+            const pMeta = slot.phase && phaseMeta[slot.phase] ? phaseMeta[slot.phase] : null;
+            card.className = 'multi-slot-card phase-' + (pMeta ? pMeta.cls : 'unset');
 
             const titleEl = document.createElement('div');
-            titleEl.style.cssText = 'font-weight:900; font-size:13px; color:#15803d; margin-bottom:6px;';
-            titleEl.textContent = `RACIKAN ${idx + 1} — ${pMeta} (${Number(totalW.toFixed(1))}g)`;
+            titleEl.style.cssText = 'font-weight:900; font-size:13px; color:#0f172a; margin-bottom:6px;';
+            titleEl.textContent = `RACIKAN ${idx + 1} (${Number(totalW.toFixed(1))}g)`;
             card.appendChild(titleEl);
+
+            const phaseEl = document.createElement('div');
+            phaseEl.className = 'multi-slot-phase ' + (pMeta ? pMeta.cls : 'unset');
+            phaseEl.textContent = pMeta ? pMeta.label : 'FASE BELUM DIPILIH';
+            card.appendChild(phaseEl);
 
             const tbl = document.createElement('table');
             tbl.style.fontSize = '11.5px';
@@ -2000,6 +2049,7 @@
             alert('Belum ada racikan yang terisi di Slot 1–3.');
             return;
         }
+        document.getElementById('multiCaptureTitle').textContent = `RINGKASAN ${filledCount} RACIKAN CLIPSMART`;
 
         setTimeout(() => {
             html2canvas(wrap, { backgroundColor: '#ffffff', scale: 2.5, useCORS: true }).then(canvas => {
@@ -2010,6 +2060,19 @@
 
     function escapeHtml(str) {
         return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function getSocialLinksHtml() {
+        return `
+            <a href="https://youtube.com/@clipsmartt" target="_blank" rel="noopener" class="social-btn yt-btn">
+                <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                Subscribe Clipsmart
+            </a>
+            <a href="https://www.tiktok.com/@clip.smarts" target="_blank" rel="noopener" class="social-btn tt-btn">
+                <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.06-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.02 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-1.14-.32-2.4-.3-3.43.27-.77.41-1.35 1.15-1.6 2.01-.25.84-.13 1.76.29 2.5.5.83 1.39 1.43 2.33 1.58.82.13 1.67.03 2.42-.32.78-.36 1.4-1.03 1.69-1.83.25-.68.27-1.41.27-2.13.01-4.32.01-8.64.01-12.96z"/></svg>
+                Follow TikTok
+            </a>
+        `;
     }
 
     function formatMixReportHtml(text) {
