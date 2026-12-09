@@ -1,4 +1,4 @@
-const CACHE_NAME = 'clipsmart-pupuk-v18';
+const CACHE_NAME = 'clipsmart-pupuk-v19';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -10,13 +10,34 @@ const ASSETS_TO_CACHE = [
   'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'
 ];
 
+async function reportCacheWriteFailure(error) {
+  console.error('Gagal memperbarui cache offline:', error);
+  try {
+    const clients = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });
+    clients.forEach((client) => client.postMessage({ type: 'CACHE_WRITE_FAILED' }));
+  } catch (notificationError) {
+    console.error('Gagal memberi tahu aplikasi tentang cache offline:', notificationError);
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return Promise.allSettled(
-        ASSETS_TO_CACHE.map((url) => cache.add(url))
-      );
-    }).then(() => self.skipWaiting())
+      return Promise.allSettled(ASSETS_TO_CACHE.map((url) => cache.add(url)));
+    }).then(async (results) => {
+      const failedAssets = results
+        .map((result, index) => result.status === 'rejected' ? ASSETS_TO_CACHE[index] : null)
+        .filter(Boolean);
+      if (failedAssets.length) {
+        console.error('Beberapa aset gagal disimpan untuk penggunaan offline:', failedAssets);
+        const clients = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });
+        clients.forEach((client) => client.postMessage({
+          type: 'CACHE_ASSET_FAILED',
+          assets: failedAssets
+        }));
+      }
+      return self.skipWaiting();
+    })
   );
 });
 
@@ -40,7 +61,9 @@ self.addEventListener('fetch', (event) => {
         if (networkResponse && networkResponse.ok) {
           const responseToCache = networkResponse.clone();
           event.waitUntil(
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache))
+            caches.open(CACHE_NAME)
+              .then((cache) => cache.put(event.request, responseToCache))
+              .catch(reportCacheWriteFailure)
           );
         }
         return networkResponse;
@@ -61,7 +84,11 @@ self.addEventListener('fetch', (event) => {
       return fetch(event.request).then((networkResponse) => {
         if (networkResponse && networkResponse.status === 200) {
           const cloned = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cloned));
+          event.waitUntil(
+            caches.open(CACHE_NAME)
+              .then((cache) => cache.put(event.request, cloned))
+              .catch(reportCacheWriteFailure)
+          );
         }
         return networkResponse;
       }).catch(() => {

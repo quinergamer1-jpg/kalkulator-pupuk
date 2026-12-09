@@ -82,6 +82,19 @@
             border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer; width: 100%;
             letter-spacing: 0.5px;
         }
+        .audio-control-row { display: flex; gap: 8px; margin: 10px 0; }
+        .audio-control-row button {
+            flex: 1; min-height: 40px; padding: 8px; border: 1px solid var(--border);
+            border-radius: 8px; background: var(--input-bg); color: var(--text);
+            font-size: 12px; font-weight: 700; cursor: pointer;
+        }
+        .app-notice {
+            position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+            z-index: 12000; width: calc(100% - 24px); max-width: 460px;
+            padding: 12px 14px; border: 1px solid #f59e0b; border-radius: 10px;
+            background: #fffbeb; color: #78350f; font-size: 13px; font-weight: 700;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, .2);
+        }
 
         /* TAB MENU */
         .tab-navigation {
@@ -272,17 +285,22 @@
 
         #hasilAkhirCard { display: none; }
 
-        .input-item { margin-bottom: 9px; padding: 11px 12px; background: var(--input-bg); border-radius: 10px; border: 1px solid var(--border); position: relative; }
+        #inputList { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+        .input-item { margin: 0; padding: 8px 10px; background: #f8fafc; border-radius: 10px; border: 1px solid var(--border); position: relative; }
+        .input-item:nth-child(even) { background: #ecfdf5; border-color: #ccebd8; }
         .input-item.locked { opacity: 0.5; pointer-events: none; }
-        .p-name { border: none; background: transparent; font-weight: 800; font-size: 14.5px; width: 100%; color: var(--text); outline: none; }
-        .p-label { font-size: 10.5px; color: var(--muted); margin-top: 3px; font-weight: 600; }
+        .p-name { border: none; background: transparent; font-weight: 800; font-size: 13.5px; width: 100%; color: var(--text); outline: none; }
+        .p-label { font-size: 9.5px; color: #0f766e; margin-top: 3px; padding-left: 5px; border-left: 2px solid #5eead4; font-weight: 800; line-height: 1.25; }
 
-        .berat-in { width: 92px; padding: 10px; background: #fff; border: 1.5px solid var(--input-border); color: var(--text); border-radius: 8px; text-align: center; font-size: 15px; font-weight: bold; }
+        .berat-in { width: 82px; padding: 8px 6px; background: #fff; border: 1.5px solid var(--input-border); color: var(--text); border-radius: 8px; text-align: center; font-size: 14px; font-weight: bold; }
         .berat-in:focus { border-color: var(--accent); outline: none; }
 
         .hara-editor { display: none; margin-top: 10px; background: var(--accent-bg); padding: 9px; border-radius: 6px; border: 1px dashed var(--accent); }
         .hara-editor-hint { font-size: 10px; color: #92400e; margin-bottom: 4px; text-align: center; font-weight: 600; }
         .hara-editor input { width: 100%; border: 1px solid var(--input-border); background: #fff; padding: 6px; border-radius: 4px; font-weight: bold; color: var(--text); text-align: center; font-size: 12px; outline: none; }
+        @media (min-width: 700px) {
+            #inputList { grid-template-columns: minmax(0, 1fr); }
+        }
 
         table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 4px; }
         th { background: #f1f5f9; padding: 9px; text-align: left; color: #475569; border-bottom: 2px solid var(--border); font-size: 11.5px; }
@@ -417,7 +435,7 @@
         <p>Aplikasi racik formula pupuk (basis 1000g), kalkulasi biaya lahan, hingga takaran pencampuran tangki &amp; larutan induk.</p>
         <ol class="guide-list">
             <li><strong>Pilih Slot (1–3) &amp; Fase:</strong> Tentukan <em>Vegetatif</em>, <em>Transisi</em>, atau <em>Generatif</em> sebelum mengisi berat pupuk.</li>
-            <li><strong>Tab FORMULA:</strong> Isi berat pupuk hingga total <strong>PAS 1000g</strong>. Anda bisa menyimpan hingga 3 racikan berbeda di Slot 1–3, lalu ekspor gambar gabungan atau Excel.</li>
+            <li><strong>Tab FORMULA:</strong> Isi berat pupuk hingga total <strong>PAS 1000g</strong>. Anda bisa menyimpan hingga 3 racikan berbeda di Slot 1–3, lalu ekspor gambar gabungan atau CSV yang bisa dibuka di Excel.</li>
             <li><strong>Tab BIAYA:</strong> Masukkan <em>Total Tanaman</em>, <em>Dosis (gr/Tnm)</em>, dan <em>Vol Air (ml/T)</em> untuk melihat biaya riil lahan.</li>
             <li><strong>Tab PENCAMPURAN:</strong> Pilih racik langsung per tangki (15L/16L/20L) atau mode <strong>Larutan Induk</strong>. Tersedia tombol <strong>Gambar Lengkap (1-2-3)</strong> untuk mencetak semua acuan dalam 1 gambar.</li>
         </ol>
@@ -435,10 +453,15 @@
             <input type="checkbox" id="chkHideGuide"> Jangan tampilkan panduan otomatis saat dibuka
         </label>
 
+        <div class="audio-control-row">
+            <button type="button" id="audioMuteButton" aria-pressed="false" onclick="toggleWelcomeAudio()">🔊 Suara: Aktif</button>
+            <button type="button" onclick="replayWelcomeAudio()">▶ Putar Ulang</button>
+        </div>
         <button class="btn-start-app" onclick="closeWelcomePopup()">OK, MULAI RACIK</button>
     </div>
 </div>
 <audio id="welcomeAudio" preload="auto" src="./welcome.mp3"></audio>
+<div id="appNotice" class="app-notice" role="alert" aria-live="assertive" hidden></div>
 
 <!-- NAVIGASI 3 TAB -->
 <div class="tab-navigation" id="navigationTabsBar">
@@ -476,7 +499,7 @@
                     </a>
                 </div>
                 <div class="header-actions">
-                    <button id="btnInstallPwa" class="btn-guide-mini" style="display:none; background:#16a34a;" onclick="installPwa()">📲 Install</button>
+                    <button id="btnInstallPwa" class="btn-guide-mini" style="display:none; background:#16a34a;" onclick="installPwa()">📲 Instal Aplikasi</button>
                     <button class="btn-guide-mini" onclick="openWelcomePopup()">📖 Panduan</button>
                 </div>
             </div>
@@ -545,7 +568,7 @@
         <button class="btn-ss" id="btnScreenshotT1" onclick="takeScreenshot()">📸 SIMPAN GAMBAR SLOT INI</button>
         <div class="btn-export-grid">
             <button class="btn-multi-img" onclick="exportAllSlotsImage()">🖼️ GAMBAR 3 RACIKAN</button>
-            <button class="btn-excel" onclick="exportAllSlotsExcel()">📊 EXPORT EXCEL (.XLS)</button>
+            <button class="btn-excel" onclick="exportAllSlotsCsv()">📊 EXPORT CSV (EXCEL)</button>
         </div>
         <button class="btn-nav-next" id="btnNextStep" onclick="switchTab(2)">Lanjut ke 2. Hitung Biaya ➡️</button>
     </div>
@@ -732,44 +755,117 @@
         el.value = val;
     }
 
+    let appNoticeTimer = null;
+    let storageFailureReported = false;
+
+    function showAppNotice(message) {
+        const notice = document.getElementById('appNotice');
+        if (!notice) return;
+        notice.textContent = message;
+        notice.hidden = false;
+        clearTimeout(appNoticeTimer);
+        appNoticeTimer = setTimeout(() => { notice.hidden = true; }, 9000);
+    }
+
+    function reportStorageFailure(error, action) {
+        console.error(`Gagal ${action} penyimpanan lokal:`, error);
+        if (storageFailureReported) return;
+        storageFailureReported = true;
+        showAppNotice('Penyimpanan lokal gagal diakses. Perubahan baru mungkin tidak tersimpan; salin atau ekspor racikan sebelum menutup aplikasi.');
+    }
+
+    function getLocalStorage(key) {
+        try {
+            return localStorage.getItem(key);
+        } catch (error) {
+            reportStorageFailure(error, 'membaca');
+            return null;
+        }
+    }
+
+    function setLocalStorage(key, value) {
+        try {
+            localStorage.setItem(key, value);
+            return true;
+        } catch (error) {
+            reportStorageFailure(error, 'menyimpan');
+            return false;
+        }
+    }
+
     function openWelcomePopup() {
-        document.getElementById('chkHideGuide').checked = localStorage.getItem('cs_hide_welcome') === '1';
+        document.getElementById('chkHideGuide').checked = getLocalStorage('cs_hide_welcome') === '1';
         document.getElementById('welcomeOverlay').classList.add('open');
     }
 
     function closeWelcomePopup() {
         const hide = document.getElementById('chkHideGuide').checked;
-        localStorage.setItem('cs_hide_welcome', hide ? '1' : '0');
+        setLocalStorage('cs_hide_welcome', hide ? '1' : '0');
         document.getElementById('welcomeOverlay').classList.remove('open');
 
         const audio = document.getElementById('welcomeAudio');
+        if (!audio.muted) playWelcomeAudio();
+    }
+
+    function updateAudioMuteButton() {
+        const audio = document.getElementById('welcomeAudio');
+        const button = document.getElementById('audioMuteButton');
+        button.textContent = audio.muted ? '🔇 Suara: Mati' : '🔊 Suara: Aktif';
+        button.setAttribute('aria-pressed', String(audio.muted));
+    }
+
+    function toggleWelcomeAudio() {
+        const audio = document.getElementById('welcomeAudio');
+        audio.muted = !audio.muted;
+        if (audio.muted) audio.pause();
+        updateAudioMuteButton();
+    }
+
+    async function playWelcomeAudio() {
+        const audio = document.getElementById('welcomeAudio');
         audio.currentTime = 0;
-        audio.play().catch(error => {
+        try {
+            await audio.play();
+        } catch (error) {
             console.error('Audio sambutan gagal diputar:', error);
-            alert('Audio sambutan tidak dapat diputar. Aplikasi tetap bisa digunakan.');
-        });
+            showAppNotice('Audio sambutan tidak dapat diputar. Pastikan welcome.mp3 tersedia; aplikasi tetap bisa digunakan.');
+        }
+    }
+
+    function replayWelcomeAudio() {
+        const audio = document.getElementById('welcomeAudio');
+        if (audio.muted) {
+            showAppNotice('Suara sedang dimatikan. Aktifkan suara terlebih dahulu untuk memutar audio.');
+            return;
+        }
+        playWelcomeAudio();
     }
 
     function loadSlotsStorage() {
         try {
-            const raw = localStorage.getItem('cs_v1_slots');
+            const raw = getLocalStorage('cs_v1_slots');
             if (raw) {
                 const parsed = JSON.parse(raw);
                 if (Array.isArray(parsed) && parsed.length === 3) {
                     slots = parsed.map(s => Object.assign(createEmptySlot(), s));
+                } else {
+                    throw new Error('Format data slot tidak sesuai.');
                 }
             }
-            const savedSlotIdx = parseInt(localStorage.getItem('cs_v1_active_slot'), 10);
+            const savedSlotIdx = parseInt(getLocalStorage('cs_v1_active_slot'), 10);
             if (!isNaN(savedSlotIdx) && savedSlotIdx >= 0 && savedSlotIdx < 3) activeSlot = savedSlotIdx;
         } catch (e) {
             slots = [createEmptySlot(), createEmptySlot(), createEmptySlot()];
+            console.error('Data racikan tersimpan tidak dapat dibaca:', e);
+            showAppNotice('Data racikan tersimpan tidak dapat dibaca; aplikasi dimulai dengan slot kosong. Data lama belum dihapus.');
         }
     }
 
     function saveSlotsStorage() {
-        localStorage.setItem('cs_v1_slots', JSON.stringify(slots));
-        localStorage.setItem('cs_v1_active_slot', String(activeSlot));
+        const slotsSaved = setLocalStorage('cs_v1_slots', JSON.stringify(slots));
+        const activeSlotSaved = setLocalStorage('cs_v1_active_slot', String(activeSlot));
         updateSlotIndicators();
+        return slotsSaved && activeSlotSaved;
     }
 
     function saveSlotField(field, value) {
@@ -782,9 +878,14 @@
 
         let extraList = [];
         try {
-            const savedExtra = localStorage.getItem('cs_extra_pupuk');
+            const savedExtra = getLocalStorage('cs_extra_pupuk');
             extraList = savedExtra ? JSON.parse(savedExtra) : [];
-        } catch (e) { extraList = []; }
+            if (!Array.isArray(extraList)) throw new Error('Format daftar pupuk tambahan tidak sesuai.');
+        } catch (e) {
+            extraList = [];
+            console.error('Daftar pupuk tambahan tidak dapat dibaca:', e);
+            showAppNotice('Daftar pupuk tambahan tersimpan tidak dapat dibaca. Daftar dimulai kosong; data lama belum dihapus.');
+        }
 
         defaultData.forEach(p => createRow(p.n, p.h, false));
         extraList.forEach(p => createRow(p.n, p.h, true));
@@ -795,7 +896,9 @@
 
         applyActiveSlotToUI();
 
-        if (localStorage.getItem('cs_hide_welcome') !== '1') {
+        document.getElementById('welcomeAudio').muted = false;
+        updateAudioMuteButton();
+        if (getLocalStorage('cs_hide_welcome') !== '1') {
             openWelcomePopup();
         }
     }
@@ -1009,7 +1112,7 @@
                 extra.push({ n, h });
             }
         });
-        localStorage.setItem('cs_extra_pupuk', JSON.stringify(extra));
+        setLocalStorage('cs_extra_pupuk', JSON.stringify(extra));
     }
 
     function calculate() {
@@ -1144,13 +1247,13 @@
 
     function getStoredPrice(namaPupuk, hargaBawaan) {
         const key = 'cs_price_' + namaPupuk.toLowerCase();
-        const savedPrice = localStorage.getItem(key);
+        const savedPrice = getLocalStorage(key);
         return savedPrice !== null ? (parseFloat(savedPrice) || 0) : hargaBawaan;
     }
 
     function saveCustomPrice(namaPupuk, hargaBaru) {
         const key = 'cs_price_' + namaPupuk.toLowerCase();
-        localStorage.setItem(key, hargaBaru);
+        setLocalStorage(key, hargaBaru);
     }
 
     function sinkronisasiKeSlide2() {
@@ -1815,7 +1918,7 @@
     }
 
     /* EXPORT GAMBAR LENGKAP 1-2-3 DALAM 1 FILE */
-    function exportCompleteReportImage() {
+    async function exportCompleteReportImage() {
         if (!checkHtml2Canvas()) return;
         const data = computeMixingData();
         if (Math.abs(1000 - data.totalW) >= 0.1 || data.totalW <= 0) {
@@ -1913,6 +2016,7 @@
         const mixReportEl = document.getElementById('mixReport');
         if (mixReportEl.style.display === 'none') {
             alert(document.getElementById('mixGuardText').innerText || 'Lengkapi data pencampuran terlebih dahulu.');
+            wrap.innerHTML = '';
             return;
         }
         const mixText = mixReportEl.innerText;
@@ -1928,65 +2032,80 @@
         `;
         wrap.appendChild(sec3);
 
-        setTimeout(() => {
-            html2canvas(wrap, { backgroundColor: '#ffffff', scale: 2.5, useCORS: true }).then(canvas => {
-                downloadCanvas(canvas, `Acuan_Lengkap_Slot${activeSlot + 1}_Clipsmart.png`);
-            });
-        }, 300);
+        try {
+            await captureAndDownload(wrap, { backgroundColor: '#ffffff', scale: 2.5, useCORS: true }, `Acuan_Lengkap_Slot${activeSlot + 1}_Clipsmart.png`);
+        } finally {
+            wrap.innerHTML = '';
+        }
     }
 
     /* EXPORT GAMBAR & EXCEL LAINNYA */
     function checkHtml2Canvas() {
         if (typeof html2canvas === 'undefined') {
-            alert('Fitur simpan gambar membutuhkan library html2canvas (sedang offline atau gagal dimuat). Gunakan fitur Salin Teks atau Export Excel.');
+            alert('Fitur simpan gambar membutuhkan library html2canvas (sedang offline atau gagal dimuat). Gunakan fitur Salin Teks atau Export CSV (Excel).');
             return false;
         }
         return true;
     }
 
-    function takeScreenshot() {
+    async function captureAndDownload(target, options, filename, delay = 300) {
+        await new Promise(resolve => setTimeout(resolve, delay));
+        try {
+            const canvas = await html2canvas(target, options);
+            downloadCanvas(canvas, filename);
+            return true;
+        } catch (error) {
+            console.error('Gagal membuat gambar laporan:', error);
+            alert('Gagal membuat gambar laporan. Periksa koneksi atau coba lagi.');
+            return false;
+        }
+    }
+
+    async function takeScreenshot() {
         if (!checkHtml2Canvas()) return;
         const area = document.getElementById('captureArea');
-        const items = document.querySelectorAll('.input-item');
+        const items = Array.from(document.querySelectorAll('.input-item'));
+        const priorHidden = items.map(item => item.classList.contains('hide-row'));
+        const wasPrinting = document.body.classList.contains('printing');
         document.getElementById('timeText').innerText = new Date().toLocaleString('id-ID');
 
         items.forEach(item => { if ((parseFloat(item.querySelector('.berat-in').value) || 0) <= 0) item.classList.add('hide-row'); });
         document.body.classList.add('printing');
         window.scrollTo(0, 0);
-        setTimeout(() => {
-            html2canvas(area, { backgroundColor: '#ffffff', scale: 3, width: 480, windowWidth: 480, logging: false, useCORS: true }).then(canvas => {
-                downloadCanvas(canvas, `Laporan-Racikan-Slot${activeSlot + 1}-ClipSmart.png`);
-                document.body.classList.remove('printing');
-                items.forEach(item => item.classList.remove('hide-row'));
-            });
-        }, 400);
+        try {
+            await captureAndDownload(area, { backgroundColor: '#ffffff', scale: 3, width: 480, windowWidth: 480, logging: false, useCORS: true }, `Laporan-Racikan-Slot${activeSlot + 1}-ClipSmart.png`, 400);
+        } finally {
+            document.body.classList.toggle('printing', wasPrinting);
+            items.forEach((item, index) => item.classList.toggle('hide-row', priorHidden[index]));
+        }
     }
 
-    function simpan() {
+    async function simpan() {
         if (!checkHtml2Canvas()) return;
         const target = document.getElementById('ss-area');
-        const rows = document.querySelectorAll('#rows .row');
+        const rows = Array.from(document.querySelectorAll('#rows .row'));
+        const priorHidden = rows.map(row => row.classList.contains('hide-row'));
+        const wasPrinting = target.classList.contains('printing2');
         rows.forEach(r => { if ((parseFloat(r.querySelector('.g').value) || 0) <= 0) r.classList.add('hide-row'); });
         target.classList.add('printing2');
-        setTimeout(() => {
-            html2canvas(target, { backgroundColor: '#ffffff', scale: 3, scrollY: -window.scrollY, useCORS: true }).then(canvas => {
-                downloadCanvas(canvas, `Laporan_Biaya_Slot${activeSlot + 1}_Clipsmart.png`);
-                target.classList.remove('printing2');
-                rows.forEach(r => r.classList.remove('hide-row'));
-            });
-        }, 400);
+        try {
+            await captureAndDownload(target, { backgroundColor: '#ffffff', scale: 3, scrollY: -window.scrollY, useCORS: true }, `Laporan_Biaya_Slot${activeSlot + 1}_Clipsmart.png`, 400);
+        } finally {
+            target.classList.toggle('printing2', wasPrinting);
+            rows.forEach((row, index) => row.classList.toggle('hide-row', priorHidden[index]));
+        }
     }
 
-    function saveMixImage() {
+    async function saveMixImage() {
         if (!checkHtml2Canvas()) return;
         const target = document.getElementById('mix-ss-area');
+        const wasPrinting = target.classList.contains('printing2');
         target.classList.add('printing2');
-        setTimeout(() => {
-            html2canvas(target, { backgroundColor: '#ffffff', scale: 3, scrollY: -window.scrollY, useCORS: true }).then(canvas => {
-                downloadCanvas(canvas, `Laporan_Pencampuran_Slot${activeSlot + 1}_Clipsmart.png`);
-                target.classList.remove('printing2');
-            });
-        }, 400);
+        try {
+            await captureAndDownload(target, { backgroundColor: '#ffffff', scale: 3, scrollY: -window.scrollY, useCORS: true }, `Laporan_Pencampuran_Slot${activeSlot + 1}_Clipsmart.png`, 400);
+        } finally {
+            target.classList.toggle('printing2', wasPrinting);
+        }
     }
 
     function getAllPupukDefs() {
@@ -2014,7 +2133,7 @@
         return { totalW, sums, items };
     }
 
-    function exportAllSlotsImage() {
+    async function exportAllSlotsImage() {
         if (!checkHtml2Canvas()) return;
         const defs = getAllPupukDefs();
         const wrap = document.getElementById('multiCaptureWrap');
@@ -2077,11 +2196,11 @@
         }
         document.getElementById('multiCaptureTitle').textContent = `RINGKASAN ${filledCount} RACIKAN CLIPSMART`;
 
-        setTimeout(() => {
-            html2canvas(wrap, { backgroundColor: '#ffffff', scale: 2.5, useCORS: true }).then(canvas => {
-                downloadCanvas(canvas, 'Ringkasan_3_Racikan_Clipsmart.png');
-            });
-        }, 300);
+        try {
+            await captureAndDownload(wrap, { backgroundColor: '#ffffff', scale: 2.5, useCORS: true }, 'Ringkasan_3_Racikan_Clipsmart.png');
+        } finally {
+            wrap.innerHTML = '';
+        }
     }
 
     function escapeHtml(str) {
@@ -2108,10 +2227,22 @@
         }).join('<br>');
     }
 
-    function exportAllSlotsExcel() {
+    function csvCell(value) {
+        let text = String(value == null ? '' : value);
+        if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+        return '"' + text.replace(/"/g, '""') + '"';
+    }
+
+    function csvNumber(value, digits) {
+        return Number(value).toFixed(digits).replace('.', ',');
+    }
+
+    function exportAllSlotsCsv() {
         const defs = getAllPupukDefs();
-        let html = '<html><head><meta charset="UTF-8"></head><body>';
-        html += '<h2>Laporan Racikan Pupuk Clipsmart</h2>';
+        const rows = [[
+            'Racikan', 'Fase', 'Jenis Data', 'Nama', 'Berat Racikan (g)',
+            'Persentase Racikan (%)', 'Kadar Hara (%)', 'Berat Hara (g)'
+        ]];
         let filledCount = 0;
 
         slots.forEach((slot, idx) => {
@@ -2120,34 +2251,40 @@
             filledCount++;
 
             const pLabel = slot.phase && phaseMeta[slot.phase] ? phaseMeta[slot.phase].label : 'FASE: -';
-            html += `<h3>Slot ${idx + 1} (${escapeHtml(pLabel)}) - Total: ${Number(totalW.toFixed(2))} g</h3>`;
-            html += '<table border="1" cellspacing="0" cellpadding="4"><tr><th>Pupuk</th><th>Berat (g)</th><th>Persentase (%)</th></tr>';
             items.forEach(it => {
-                html += `<tr><td>${escapeHtml(it.n)}</td><td>${Number(it.w.toFixed(2))}</td><td>${it.pct}%</td></tr>`;
+                rows.push([
+                    `Racikan ${idx + 1}`, pLabel, 'Pupuk', it.n,
+                    csvNumber(it.w, 2), csvNumber(it.w / 10, 1), '', ''
+                ]);
             });
-            html += '</table><br>';
+            rows.push([
+                `Racikan ${idx + 1}`, pLabel, 'Total Racikan', '',
+                csvNumber(totalW, 2), csvNumber(totalW / 10, 1), '', ''
+            ]);
 
-            html += '<table border="1" cellspacing="0" cellpadding="4"><tr><th>Hara</th><th>Kadar (%)</th><th>Berat (g)</th></tr>';
             sums.forEach((v, i) => {
-                const p = totalW > 0 ? (v / totalW * 100).toFixed(2) : '0.00';
-                html += `<tr><td>${labels[i]}</td><td>${p}%</td><td>${v.toFixed(2)}</td></tr>`;
+                if (v > 0) {
+                    rows.push([
+                        `Racikan ${idx + 1}`, pLabel, 'Hara', labels[i], '',
+                        '', csvNumber(v / totalW * 100, 2), csvNumber(v, 2)
+                    ]);
+                }
             });
-            html += '</table><br><hr>';
         });
 
         if (filledCount === 0) {
             alert('Belum ada racikan yang terisi di Slot 1–3.');
             return;
         }
-        html += '</body></html>';
 
-        const blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+        const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(';')).join('\r\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = 'Racikan_Pupuk_Clipsmart.xls';
+        link.download = 'Racikan_Pupuk_Clipsmart.csv';
         link.click();
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function downloadCanvas(canvas, filename) {
@@ -2157,37 +2294,53 @@
         link.click();
     }
 
-    function copyReportText(elementId) {
+    async function copyReportText(elementId) {
         const el = document.getElementById(elementId);
         if (!el || el.style.display === 'none') {
             alert('Belum ada laporan untuk disalin.');
-            return;
+            return false;
         }
-        const text = el.innerText;
-        if (!text) return;
+        const text = el.innerText.trim();
+        if (!text) {
+            alert('Laporan masih kosong dan belum bisa disalin.');
+            return false;
+        }
+
         if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text)
-                .then(() => alert('Teks Laporan Berhasil Disalin!'))
-                .catch(() => fallbackCopyText(text));
-        } else {
-            fallbackCopyText(text);
+            try {
+                await navigator.clipboard.writeText(text);
+                alert('Teks Laporan Berhasil Disalin!');
+                return true;
+            } catch (error) {
+                console.warn('Clipboard modern tidak tersedia, mencoba cara salin alternatif:', error);
+            }
         }
+
+        if (fallbackCopyText(text)) {
+            alert('Teks Laporan Berhasil Disalin!');
+            return true;
+        }
+
+        alert('Gagal menyalin otomatis. Izinkan akses clipboard atau salin manual dari kotak laporan.');
+        return false;
     }
 
     function fallbackCopyText(text) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.select();
+        let ta;
         try {
-            document.execCommand('copy');
-            alert('Teks Laporan Berhasil Disalin!');
-        } catch (e) {
-            alert('Gagal menyalin otomatis. Silakan salin manual dari kotak laporan.');
+            ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            return document.execCommand('copy');
+        } catch (error) {
+            console.error('Salin teks alternatif gagal:', error);
+            return false;
+        } finally {
+            if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
         }
-        document.body.removeChild(ta);
     }
 
     /* PWA SERVICE WORKER & INSTALL PROMPT */
@@ -2196,7 +2349,10 @@
         e.preventDefault();
         deferredPwaPrompt = e;
         const btn = document.getElementById('btnInstallPwa');
-        if (btn && !isAppInstalled()) btn.style.display = 'inline-flex';
+        if (btn && !isAppInstalled()) {
+            btn.textContent = '📲 Instal Aplikasi';
+            btn.style.display = 'inline-flex';
+        }
     });
 
     window.addEventListener('appinstalled', () => {
@@ -2216,7 +2372,7 @@
 
     function installPwa() {
         if (!deferredPwaPrompt) {
-            alert('Instalasi belum tersedia dari tombol ini. Coba pasang melalui menu browser: "Install app" atau "Tambahkan ke layar utama".');
+            alert('Untuk memasang aplikasi, buka menu browser lalu pilih "Install app" atau "Tambahkan ke layar utama".');
             return;
         }
         const installPrompt = deferredPwaPrompt;
@@ -2228,14 +2384,28 @@
             if (choice.outcome === 'accepted' || isAppInstalled()) {
                 btn.style.display = 'none';
             } else {
+                btn.textContent = 'ℹ️ Cara Instal';
                 btn.style.display = 'inline-flex';
+            }
+        });
+    }
+
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', event => {
+            if (event.data && event.data.type === 'CACHE_ASSET_FAILED') {
+                showAppNotice('Sebagian file gagal disimpan untuk penggunaan offline. Hubungkan ke internet lalu buka ulang aplikasi.');
+            } else if (event.data && event.data.type === 'CACHE_WRITE_FAILED') {
+                showAppNotice('Pembaruan cache offline gagal. Aplikasi bisa digunakan, tetapi sebagian file mungkin perlu internet.');
             }
         });
     }
 
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js').catch(() => {});
+            navigator.serviceWorker.register('./sw.js').catch(error => {
+                console.error('Service worker gagal didaftarkan:', error);
+                showAppNotice('Mode offline belum aktif. Periksa koneksi, lalu muat ulang aplikasi.');
+            });
         });
     }
 </script>
