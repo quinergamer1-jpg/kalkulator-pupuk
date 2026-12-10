@@ -134,6 +134,11 @@
                 unit: UNITS.includes(product.unit) ? product.unit : 'ml',
                 packageSize: toNumber(product.packageSize),
                 packagePrice: toNumber(product.packagePrice),
+                nutrients: product.nutrients && typeof product.nutrients === 'object' ? product.nutrients : {},
+                density: toNumber(product.density),
+                activeIngredient: String(product.activeIngredient || ''),
+                activeIngredientContent: toNumber(product.activeIngredientContent),
+                activeIngredientUnit: String(product.activeIngredientUnit || ''),
                 active: product.active !== false,
                 updatedAt: Number(product.updatedAt) || 0
             });
@@ -337,6 +342,68 @@
             <ul>${itemLines}</ul>
             <p>Angka di atas hanya acuan. Periksa dan ubah kolom jumlah aktual sebelum konfirmasi.</p>`;
         panel.hidden = false;
+        const plannedCosts = items.filter((item) => item.cost != null || item.plannedCost != null)
+            .map((item) => '<li>' + escapeHtml(item.name) + ': rencana biaya ' +
+                formatRupiah(item.plannedCost == null ? item.cost : item.plannedCost) + '</li>').join('');
+        if (plannedCosts) panel.insertAdjacentHTML('beforeend', '<strong>Biaya rencana per produk</strong><ul>' + plannedCosts + '</ul>');
+        const areaHa = Number(estimate && estimate.areaHa) || 0;
+        const tankSizeL = Number(estimate && estimate.tankSizeL) || 0;
+        const tankCount = Number(estimate && estimate.tankCount) || 0;
+        const planDetails = [];
+        if (areaHa > 0) planDetails.push('Luas rencana: ' + formatNumber(areaHa) + ' ha');
+        if (tankSizeL > 0 && tankCount > 0) planDetails.push('Tangki rencana: ' + formatNumber(tankCount) + ' × ' + formatNumber(tankSizeL) + ' L');
+        if (estimate && Number(estimate.costPerPlant) > 0) planDetails.push('Biaya rencana/tanaman: ' + formatRupiahPrecise(estimate.costPerPlant));
+        if (planDetails.length) panel.insertAdjacentHTML('beforeend', '<p>' + planDetails.map(escapeHtml).join(' · ') + '</p>');
+        panel.insertAdjacentHTML('beforeend', renderNutrientSummary(
+            getNutrientSummary(items, true), Number(estimate && estimate.plantCount) || Number(draft.plantCount) || 0, 'Unsur hara rencana'
+        ));
+    }
+
+    function getNutrientSummary(items, usePlannedQuantity = false) {
+        const totals = Object.create(null);
+        const incompleteProducts = [];
+        (items || []).forEach((item) => {
+            if (item.category !== 'Pupuk') return;
+            const unit = String(item.unit || '');
+            const density = toNumber(item.density);
+            const factor = unit === 'g' ? 1 : unit === 'kg' ? 1000
+                : unit === 'ml' && density > 0 ? density
+                    : unit === 'L' && density > 0 ? density * 1000 : 0;
+            const values = item.nutrients && typeof item.nutrients === 'object' ? item.nutrients : {};
+            const keys = Object.keys(values).filter((key) => Number(values[key]) > 0);
+            if (!factor || !keys.length) {
+                incompleteProducts.push(item.name || 'Produk pupuk');
+                return;
+            }
+            const quantity = toNumber(usePlannedQuantity && item.plannedQuantity != null ? item.plannedQuantity : item.quantity);
+            keys.forEach((key) => {
+                const percent = Number(values[key]);
+                if (Number.isFinite(percent) && percent <= 100) {
+                    totals[key] = (totals[key] || 0) + quantity * factor * percent / 100;
+                }
+            });
+        });
+        return { totals, incompleteProducts };
+    }
+
+    function renderNutrientSummary(summary, plantCount, title) {
+        const names = Object.keys(summary.totals);
+        if (!names.length && !summary.incompleteProducts.length) return '';
+        if (!names.length) {
+            return '<p class="nutrient-summary"><strong>' + escapeHtml(title) +
+                ' belum tersedia.</strong> Isi analisis hara di Master Produk untuk menghitung kontribusi.</p>';
+        }
+        const partial = summary.incompleteProducts.length > 0;
+        const lines = names.map((name) => '<li>' + escapeHtml(name) + ': ' +
+            formatNumber(summary.totals[name]) + ' g total' +
+            (plantCount > 0 ? ' · ' + formatNumber(summary.totals[name] / plantCount) + ' g/tanaman' : '') +
+            '</li>').join('');
+        const incomplete = partial
+            ? '<p>Belum termasuk: ' + summary.incompleteProducts.map(escapeHtml).join(', ') +
+                '. Periksa analisis hara dan densitas produk cair.</p>'
+            : '';
+        return '<section class="nutrient-summary"><strong>' + escapeHtml(title) +
+            (partial ? ' (data sebagian)' : '') + '</strong><ul>' + lines + '</ul>' + incomplete + '</section>';
     }
 
     function methodLabel(session) {
@@ -390,6 +457,7 @@
             </label>
             <label class="product-quantity-label">Jumlah aktual / racik
                 <input class="product-qty" type="number" min="0" step="any" inputmode="decimal" placeholder="0" value="${escapeHtml(item.qty == null ? '' : item.qty)}">
+                <small class="number-preview quantity-preview"></small>
                 <small class="planned-quantity" ${item.plannedQuantity > 0 ? '' : 'hidden'}>Rencana: ${formatNumber(item.plannedQuantity)} ${escapeHtml(item.unit || 'ml')}</small>
             </label>
             <label>Satuan
@@ -408,9 +476,11 @@
                 </label>
                 <label>Isi kemasan ${item.unit || 'ml'} (opsional)
                     <input class="package-size" type="number" min="0" step="any" inputmode="decimal" placeholder="Contoh: 500" value="${escapeHtml(item.packageSize || '')}">
+                    <small class="number-preview package-size-preview"></small>
                 </label>
                 <label>Harga kemasan (Rp, opsional)
                     <input class="package-price" type="number" min="0" step="1" inputmode="numeric" placeholder="Contoh: 68000" value="${escapeHtml(item.packagePrice || '')}">
+                    <small class="number-preview package-price-preview"></small>
                 </label>
             </div>`;
         if (Number(item.plannedQuantity) > 0) {
@@ -419,10 +489,17 @@
             row.dataset.plannedCost = item.plannedCost == null ? '' : String(item.plannedCost);
         }
         if (Number(item.compositionRatio) > 0) row.dataset.compositionRatio = String(item.compositionRatio);
+        if (item.nutrients) row.dataset.nutrients = JSON.stringify(item.nutrients);
+        if (Number(item.density) > 0) row.dataset.density = String(item.density);
+        row.dataset.activeIngredient = item.activeIngredient || '';
+        row.dataset.activeIngredientContent = item.activeIngredientContent ? String(item.activeIngredientContent) : '';
+        row.dataset.activeIngredientUnit = item.activeIngredientUnit || '';
         $('#productRows').appendChild(row);
+        updateProductInputPreviews(row);
         row.querySelector('.product-name').addEventListener('change', () => applyProductDefaults(row));
         row.addEventListener('input', (event) => {
             if (event.target.classList.contains('product-qty')) row.dataset.actualEdited = 'true';
+            updateProductInputPreviews(row);
             if (event.target.classList.contains('product-dose') || event.target.classList.contains('product-basis')) {
                 calculateProductRow(row);
             }
@@ -482,6 +559,11 @@
 
         nameInput.value = product.name;
         row.querySelector('.product-category').value = product.category;
+        row.dataset.nutrients = JSON.stringify(product.nutrients || {});
+        row.dataset.density = product.density ? String(product.density) : '';
+        row.dataset.activeIngredient = product.activeIngredient || '';
+        row.dataset.activeIngredientContent = product.activeIngredientContent ? String(product.activeIngredientContent) : '';
+        row.dataset.activeIngredientUnit = product.activeIngredientUnit || '';
         if (row.dataset.hasPlan === 'true' && product.unit !== row.querySelector('.product-unit').value) {
             row.querySelector('.package-size').value = '';
             row.querySelector('.package-price').value = '';
@@ -491,6 +573,7 @@
         row.querySelector('.product-unit').value = product.unit;
         row.querySelector('.package-size').value = product.packageSize || '';
         row.querySelector('.package-price').value = product.packagePrice || '';
+        updateProductInputPreviews(row);
         calculateProductRow(row);
         updateTaburEstimate();
     }
@@ -508,6 +591,17 @@
         row.querySelectorAll('.package-size').forEach((input) => {
             input.parentElement.firstChild.textContent = `Isi kemasan ${unit} (opsional)`;
         });
+        updateProductInputPreviews(row);
+    }
+
+    function updateProductInputPreviews(row) {
+        const unit = row.querySelector('.product-unit').value;
+        const quantity = toNumber(row.querySelector('.product-qty').value);
+        const size = toNumber(row.querySelector('.package-size').value);
+        const price = toNumber(row.querySelector('.package-price').value);
+        row.querySelector('.quantity-preview').textContent = quantity > 0 ? `Jumlah: ${formatNumber(quantity)} ${unit}` : 'Masukkan jumlah aktual';
+        row.querySelector('.package-size-preview').textContent = size > 0 ? `Isi: ${formatNumber(size)} ${unit}` : 'Isi kemasan produk';
+        row.querySelector('.package-price-preview').textContent = price > 0 ? `Harga: ${formatRupiah(price)} / kemasan` : 'Contoh: Rp 25.000';
     }
 
     function updateTaburEstimate() {
@@ -602,6 +696,11 @@
                 basisL: basisL || null,
                 packageSize: packageSize || null,
                 packagePrice: packagePrice || null,
+                nutrients: JSON.parse(row.dataset.nutrients || '{}'),
+                density: toNumber(row.dataset.density) || null,
+                activeIngredient: row.dataset.activeIngredient || '',
+                activeIngredientContent: toNumber(row.dataset.activeIngredientContent) || null,
+                activeIngredientUnit: row.dataset.activeIngredientUnit || '',
                 cost: cost == null ? null : Math.round(cost)
             });
         }
@@ -794,6 +893,8 @@
                         unit: UNITS.includes(item.unit) ? item.unit : 'ml',
                         packageSize: toNumber(item.packageSize),
                         packagePrice: toNumber(item.packagePrice),
+                        nutrients: item.nutrients || {},
+                        density: toNumber(item.density),
                         active: true,
                         updatedAt: 0
                     });
@@ -839,6 +940,13 @@
         $('#masterUnitInput').value = product ? product.unit : 'ml';
         $('#masterPackageSizeInput').value = product && product.packageSize ? product.packageSize : '';
         $('#masterPackagePriceInput').value = product && product.packagePrice ? product.packagePrice : '';
+        document.querySelectorAll('[data-master-nutrient]').forEach((input) => {
+            input.value = product && product.nutrients && product.nutrients[input.dataset.masterNutrient] != null ? product.nutrients[input.dataset.masterNutrient] : '';
+        });
+        $('#masterDensityInput').value = product && product.density ? product.density : '';
+        $('#masterActiveIngredientInput').value = product ? product.activeIngredient || '' : '';
+        $('#masterActiveIngredientContentInput').value = product && product.activeIngredientContent ? product.activeIngredientContent : '';
+        $('#masterActiveIngredientUnitInput').value = product ? product.activeIngredientUnit || '' : '';
         $('#masterActiveInput').value = product ? String(product.active !== false) : 'true';
         $('#productMasterStatus').textContent = product
             ? `Harga terakhir tersimpan: ${product.packagePrice ? formatRupiah(product.packagePrice) : 'belum diatur'}${product.updatedAt ? ` · ${new Date(product.updatedAt).toLocaleString('id-ID')}` : ''}.`
@@ -857,6 +965,13 @@
         const unit = $('#masterUnitInput').value;
         const packageSize = toNumber($('#masterPackageSizeInput').value);
         const packagePrice = toNumber($('#masterPackagePriceInput').value);
+        const nutrients = Object.fromEntries([...document.querySelectorAll('[data-master-nutrient]')]
+            .map((input) => [input.dataset.masterNutrient, toNumber(input.value)])
+            .filter(([, value]) => value > 0));
+        const density = toNumber($('#masterDensityInput').value);
+        const activeIngredient = $('#masterActiveIngredientInput').value.trim();
+        const activeIngredientContent = toNumber($('#masterActiveIngredientContentInput').value);
+        const activeIngredientUnit = $('#masterActiveIngredientUnitInput').value;
         const active = $('#masterActiveInput').value === 'true';
         const existing = productCatalog.find((product) => product.name.toLocaleLowerCase('id') === name.toLocaleLowerCase('id'));
         if (!name || name.length > 100 || !CATEGORIES.includes(category) || !UNITS.includes(unit)) {
@@ -877,6 +992,11 @@
             unit,
             packageSize: packageSize || 0,
             packagePrice: packagePrice || 0,
+            nutrients,
+            density: density || null,
+            activeIngredient,
+            activeIngredientContent: activeIngredientContent || null,
+            activeIngredientUnit,
             active,
             updatedAt: Date.now()
         };
@@ -932,7 +1052,7 @@
                 : method === 'kocor'
                     ? 'Kocor: rencana formula dan pemakaian aktual'
                     : 'Tabur: acuan formula dan jumlah aktual';
-            $('#saveBatchBtn').textContent = 'Buat sesi & konfirmasi pemakaian';
+            $('#saveBatchBtn').textContent = 'Konfirmasi pemakaian pertama';
             return;
         }
         $('#saveSessionBtn').hidden = false;
@@ -948,13 +1068,21 @@
         const plantCount = toNumber(activeSession.plantCount);
         const costPerPlant = aggregate.hasCost && plantCount > 0 ? aggregate.totalCost / plantCount : null;
         const costPerLiter = aggregate.hasCost && totalWater > 0 ? aggregate.totalCost / totalWater : null;
+        const waterPerPlantMl = totalWater > 0 && plantCount > 0 ? totalWater * 1000 / plantCount : null;
         const costPerArea = aggregate.hasCost && Number(activeSession.areaM2) > 0
             ? aggregate.totalCost / Number(activeSession.areaM2)
             : null;
         const costPerPoint = aggregate.hasCost && Number(activeSession.applicationPoints) > 0
             ? aggregate.totalCost / Number(activeSession.applicationPoints)
             : null;
+        const actualNutrientSummary = renderNutrientSummary(
+            getNutrientSummary(activeSession.batches.flatMap((batch) => batch.items || []), false),
+            plantCount,
+            'Unsur hara aktual'
+        );
         const chips = [
+            waterPerPlantMl != null && activeSession.method === 'spray'
+                ? '<div class="total-chip"><strong>' + formatNumber(waterPerPlantMl) + ' ml/tanaman</strong> rata-rata air tercatat</div>' : '',
             `<div class="total-chip"><strong>${activeSession.batches.length}</strong> batch</div>`,
             ['spray', 'kocor'].includes(activeSession.method) ? `<div class="total-chip"><strong>${formatNumber(totalWater)} L</strong> total air tercatat</div>` : '',
             `<div class="total-chip"><strong>${aggregate.products.length}</strong> jenis produk</div>`,
@@ -984,7 +1112,8 @@
             <strong>${escapeHtml(activeSession.land)}</strong> · ${escapeHtml(activeSession.date)}<br>
             <span class="hint">${escapeHtml(methodLabel(activeSession))}${activeSession.note ? ` · ${escapeHtml(activeSession.note)}` : ''}</span>
             <div class="summary-totals">${chips}</div>
-            <strong>Total pemakaian per produk</strong>${productRows}`;
+            <strong>Total pemakaian aktual per produk</strong>${productRows}`;
+        if (actualNutrientSummary) $('#sessionSummary').insertAdjacentHTML('beforeend', actualNutrientSummary);
         $('#batchList').replaceChildren();
         if (!activeSession.batches.length) {
             $('#batchList').textContent = 'Belum ada batch terkonfirmasi.';
@@ -1001,6 +1130,16 @@
                 `<li>${escapeHtml(item.name)} (${escapeHtml(item.category || 'Lainnya')}) — aktual ${formatNumber(item.quantity)} ${escapeHtml(item.unit)}${item.plannedQuantity != null ? ` · rencana ${formatNumber(item.plannedQuantity)} ${escapeHtml(item.unit)}` : ''}${item.cost != null ? ` · ${formatRupiah(item.cost)}` : ''}</li>`
             ).join('');
             card.innerHTML = `<div class="section-heading"><strong>Batch ${index + 1}${batch.repeats > 1 ? ` · ${batch.repeats}×` : ''}${plannedWaterText}${waterText}</strong><button type="button" class="danger" data-remove-batch="${escapeHtml(batch.id)}">Hapus</button></div><ul>${itemList}</ul>`;
+            const activeIngredientLines = (batch.items || []).filter((item) => item.activeIngredient)
+                .map((item) => '<li>' + escapeHtml(item.name) + ': ' + escapeHtml(item.activeIngredient) +
+                    (item.activeIngredientContent != null && item.activeIngredientUnit
+                        ? ' · ' + formatNumber(item.activeIngredientContent) + ' ' + escapeHtml(item.activeIngredientUnit) : '') + '</li>').join('');
+            if (activeIngredientLines) card.insertAdjacentHTML('beforeend', '<strong>Snapshot bahan aktif</strong><ul>' + activeIngredientLines + '</ul>');
+            const costComparisons = (batch.items || []).filter((item) => item.plannedCost != null && item.cost != null)
+                .map((item) => '<li>' + escapeHtml(item.name) + ': rencana ' + formatRupiah(item.plannedCost) +
+                    ', aktual ' + formatRupiah(item.cost) + ', selisih ' +
+                    formatRupiah(Number(item.cost) - Number(item.plannedCost)) + '</li>').join('');
+            if (costComparisons) card.insertAdjacentHTML('beforeend', '<strong>Biaya rencana dan aktual</strong><ul>' + costComparisons + '</ul>');
             $('#batchList').appendChild(card);
         });
         $('#batchList').querySelectorAll('[data-remove-batch]').forEach((button) => {
@@ -1109,7 +1248,8 @@
             'Jumlah Rencana', 'Jumlah Aktual', 'Selisih Jumlah', 'Satuan', 'Dosis Acuan',
             'Acuan Air (L)', 'Ukuran Kemasan', 'Harga Kemasan (Rp)', 'Biaya Rencana (Rp)', 'Biaya Aktual (Rp)',
             'Pemakaian per Tanaman', 'Biaya per Tanaman (Rp)', 'Interval Spray Sebelumnya (hari)', 'Catatan',
-            'Basis Dosis Tabur', 'Dosis Campuran Tabur Acuan'
+            'Basis Dosis Tabur', 'Dosis Campuran Tabur Acuan', 'Snapshot Analisis Hara JSON', 'Densitas Snapshot (g/ml)',
+            'Snapshot Bahan Aktif', 'Snapshot Kadar Bahan Aktif', 'Snapshot Satuan Kadar Bahan Aktif'
         ]];
         sessions.forEach((session) => (session.batches || []).forEach((batch, index) => {
             (batch.items || []).forEach((item) => {
@@ -1131,7 +1271,9 @@
                     plants > 0 && session.method === 'spray' ? Number((item.quantity / plants).toFixed(6)) : '',
                     plants > 0 && item.cost != null ? Number((item.cost / plants).toFixed(2)) : '',
                     session.method === 'spray' && interval != null ? interval : '',
-                    session.note || '', session.taburDoseBasis || '', session.taburDoseRate || ''
+                    session.note || '', session.taburDoseBasis || '', session.taburDoseRate || '',
+                    JSON.stringify(item.nutrients || {}), item.density || '',
+                    item.activeIngredient || '', item.activeIngredientContent || '', item.activeIngredientUnit || ''
                 ]);
             });
         }));
@@ -1351,6 +1493,11 @@
                 basisL: item.basisL || '',
                 packageSize: item.packageSize || '',
                 packagePrice: item.packagePrice || '',
+                nutrients: item.nutrients || {},
+                density: item.density || null,
+                activeIngredient: item.activeIngredient || '',
+                activeIngredientContent: item.activeIngredientContent || null,
+                activeIngredientUnit: item.activeIngredientUnit || '',
                 compositionRatio: item.compositionRatio || ''
             }));
             renderDraftEstimate(pendingDraft);
@@ -1366,6 +1513,10 @@
         if (syncState.since) setStatus($('#syncStatus'), 'Pengaturan sinkron tersedia. Tekan Sinkron sekarang untuk memperbarui data.', '');
 
         $('#newSessionBtn').addEventListener('click', () => {
+            const hasEntry = Boolean(activeSession || pendingDraft || $('#landInput').value.trim()
+                || $('#noteInput').value.trim() || $('#productRows .product-name')?.value.trim()
+                || toNumber($('#waterInput').value));
+            if (hasEntry && !window.confirm('Mulai sesi baru? Isian atau draf yang belum dikonfirmasi akan dikosongkan. Aktivitas yang sudah dikonfirmasi tetap tersimpan.')) return;
             activeSession = null;
             localStorage.removeItem(DRAFT_KEY);
             pendingDraft = null;

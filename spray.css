@@ -1,10 +1,10 @@
 :root {
     color-scheme: light;
-    --bg: #f1f5f2;
+    --bg: #e7fff0;
     --panel: #fff;
     --ink: #17231b;
-    --muted: #64736a;
-    --line: #d7e1da;
+    --muted: #14532d;
+    --line: #86efac;
     --green: #166534;
     --green-soft: #ecfdf3;
     --red: #b42318;
@@ -58,6 +58,9 @@ button.danger { color: var(--red); }
 input, select { width: 100%; min-width: 0; min-height: 42px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
 input:focus, select:focus { outline: 3px solid #16653424; border-color: var(--green); }
 .button-row { justify-content: flex-start; flex-wrap: wrap; margin-top: 12px; }
+.main-confirmation-actions { margin-top: 6px; }
+.main-confirmation-actions .primary { min-width: min(100%, 280px); }
+.confirmation-hint { margin-top: 12px; padding: 8px 10px; border-radius: 8px; background: #fff1c2; color: #713f12; font-weight: 700; }
 .status { min-height: 1.3em; margin: 10px 0 0; color: var(--muted); font-size: .88rem; }
 .status.error { color: var(--red); }
 .status.success { color: var(--green); }
@@ -81,6 +84,21 @@ input:focus, select:focus { outline: 3px solid #16653424; border-color: var(--gr
 .calculator-product-row { grid-template-columns: minmax(150px, 2fr) minmax(110px, 1fr) 84px 44px; }
 .calculator-product-row .dose-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .calc-product-result { grid-column: 1 / -1; padding: 8px; border-radius: 8px; background: var(--green-soft); color: var(--green); font-size: .85rem; }
+.number-preview { display: block; min-height: 1.2em; margin-top: 3px; color: #075985; font-size: .76rem; font-weight: 800; }
+.calculator-actions { margin-top: 12px; padding: 10px; border-radius: 10px; background: #dbeafe; }
+.product-master-status { grid-column: 1 / -1; padding: 6px 9px; border-radius: 8px; background: #fef3c7; color: #713f12; font-size: .82rem; font-weight: 800; }
+.product-master-status.is-registered { background: #bbf7d0; color: #14532d; }
+.product-master-status.is-manual { background: #fed7aa; color: #7c2d12; }
+.advanced-options { margin-top: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff7cc; }
+.advanced-options summary { color: #713f12; font-weight: 800; }
+.calibration-grid { margin-top: 12px; }
+.calibration-result { white-space: pre-line; margin-top: 12px; padding: 12px; border: 1px solid #16a34a; border-radius: 9px; background: #dcfce7; color: #14532d; font-weight: 700; }
+.calibration-history { display: grid; gap: 4px; margin-top: 12px; color: #14532d; font-size: .88rem; }
+.calibration-history p { margin: 0; padding: 8px; border-radius: 7px; background: #e0f2fe; color: #075985; }
+.nutrient-details { grid-column: 1 / -1; padding: 9px; border-radius: 8px; background: #dbeafe; color: #1e3a8a; }
+.nutrient-details summary { font-weight: 800; cursor: pointer; }
+.nutrient-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.nutrient-grid label { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; font-weight: 700; }
 .table-wrap { overflow-x: auto; }
 .scenario-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: .88rem; }
 .scenario-table th, .scenario-table td { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; }
@@ -99,6 +117,7 @@ details summary { cursor: pointer; }
     .panel { padding: 13px; }
     .topbar { align-items: flex-start; }
     .topbar .primary { max-width: 124px; }
+    .main-confirmation-actions .primary { width: 100%; }
     .form-grid { grid-template-columns: 1fr; }
     .form-grid .wide { grid-column: auto; }
     .product-row { grid-template-columns: minmax(0, 1fr) 76px 62px 40px; gap: 6px; padding: 8px; }

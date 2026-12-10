@@ -20,36 +20,26 @@
         </header>
 
         <section class="panel" aria-labelledby="usageTitle">
-            <h2 id="usageTitle">Cara pakai kalkulator</h2>
-            <ol class="steps">
-                <li>Tentukan total air di bagian <strong>1</strong>: air per tanaman (perlu jumlah tanaman), total air langsung, atau ukuran tangki dikali jumlah tangki.</li>
-                <li>Jika produk sudah ada di Sheet, atur URL/PIN sinkronisasi lalu perbarui katalog. Pada kolom nama, ketik beberapa huruf lalu pilih saran yang muncul. Produk baru boleh diketik langsung.</li>
-                <li>Masukkan dosis sesuai label dan volume air acuannya. Isi ukuran serta harga kemasan jika ingin menghitung biaya.</li>
-                <li>Periksa estimasi. Ekspor untuk menyimpan skenario, atau lanjutkan sebagai draf ke Catat Aktual—belum tercatat sebagai pemakaian.</li>
-            </ol>
+            <p class="hint">Isi total air, produk, dan dosis sesuai label. Hasilnya adalah perkiraan; pemakaian baru tercatat setelah dikonfirmasi di Catat Aktual.</p>
         </section>
 
         <section class="panel" aria-labelledby="scenarioTitle">
             <h2 id="scenarioTitle">1. Tentukan total air</h2>
             <div class="form-grid">
-                <label class="wide">Label skenario (opsional; untuk gambar/CSV)
-                    <input id="scenarioLabel" maxlength="80" placeholder="Contoh: Spray minggu ke-2">
-                </label>
-                <label>Jumlah tanaman (opsional)
-                    <input id="plantCount" type="number" min="1" step="1" inputmode="numeric" placeholder="Contoh: 1.000">
-                </label>
                 <label>Cara menghitung total air
                     <select id="waterMode">
-                        <option value="perPlant">Air per tanaman</option>
                         <option value="total">Total air langsung</option>
                         <option value="tanks">Ukuran tangki × jumlah tangki</option>
                     </select>
                 </label>
-                <label id="waterPerPlantField">Air per tanaman (ml)
-                    <input id="waterPerPlantMl" type="number" min="0" step="any" inputmode="decimal" placeholder="Contoh: 200">
-                </label>
                 <label id="totalWaterField" hidden>Total air untuk seluruh aplikasi (liter)
                     <input id="totalWaterL" type="number" min="0" step="any" inputmode="decimal" placeholder="Contoh: 200">
+                </label>
+                <label>Jumlah tanaman terlayani (opsional)
+                    <input id="plantCount" type="number" min="1" step="1" inputmode="numeric" placeholder="Boleh dikosongkan">
+                </label>
+                <label id="applicationAreaField" hidden>Luas aplikasi (hektare)
+                    <input id="applicationAreaHa" type="number" min="0" step="any" inputmode="decimal" placeholder="Contoh: 0,5">
                 </label>
                 <label id="tankSizeField" hidden>Air per tangki (liter)
                     <input id="tankSizeL" type="number" min="0" step="any" inputmode="decimal" value="16">
@@ -58,22 +48,41 @@
                     <input id="tankCount" type="number" min="0" step="any" inputmode="decimal" placeholder="Contoh: 12.5">
                 </label>
             </div>
-            <p class="hint">Isi bagian ini dulu. Contoh: pilih "Total air langsung" lalu masukkan 200 L, atau pilih ukuran tangki dan jumlah tangki. Total air inilah yang dipakai untuk menghitung kebutuhan produk.</p>
+            <label class="dose-mode-field">Basis dosis pada label
+                <select id="doseMode">
+                    <option value="perLiter">Dosis per liter air</option>
+                    <option value="perHa">Dosis per hektare</option>
+                </select>
+            </label>
+            <p class="hint">Total air dipakai untuk menghitung kebutuhan setiap produk.</p>
         </section>
 
         <section class="panel" aria-labelledby="productsTitle">
             <div class="section-heading">
-                <h2 id="productsTitle">2. Masukkan produk dan dosis label</h2>
-                <button id="syncCatalogBtn" type="button">Perbarui Master Produk</button>
+                <h2 id="productsTitle">2. Produk dan dosis</h2>
+                <button id="syncCatalogBtn" type="button">Perbarui daftar produk</button>
             </div>
-            <p class="hint">Masukkan dosis sesuai label. "Dosis tersebut untuk air" di tiap produk adalah acuan takaran (misalnya 1 ml untuk 20 L), bukan total air aplikasi. Total air diisi pada bagian 1. Kalkulator hanya menghitung, bukan merekomendasikan dosis atau kompatibilitas.</p>
-            <p class="hint">Produk Master muncul sebagai saran saat Anda mengetik nama. Pilih saran untuk mengisi kategori, satuan, dan harga kemasan; jika tidak ada, lanjutkan dengan nama produk yang diketik sendiri.</p>
+            <p class="hint">Isi nama produk, dosis per liter (misalnya 0,5 ml/L), total air, dan bila ingin menghitung biaya isi serta harga kemasan. Hasil akan muncul di bagian estimasi.</p>
             <div id="calculatorProductRows" class="product-list"></div>
             <div class="button-row">
                 <button id="addCalculatorProductBtn" type="button">＋ Tambah produk</button>
             </div>
+            <div class="button-row calculator-actions">
+                <button id="calculateScenarioBtn" class="primary" type="button">Hitung kebutuhan & biaya</button>
+                <button id="resetScenarioBtn" class="danger" type="button">Reset skenario</button>
+            </div>
             <datalist id="calculatorProductCatalog"></datalist>
-            <p id="catalogStatus" class="status" role="status">Harga memakai Master Produk tersimpan di perangkat, bila tersedia.</p>
+            <details id="advancedScenarioOptions" class="advanced-options">
+                <summary>Opsi tambahan skenario</summary>
+                <p class="hint">Nama skenario membantu mengenali hasil saat disimpan atau diekspor.</p>
+                <label class="wide">Nama skenario (opsional)
+                    <input id="scenarioLabel" maxlength="80" placeholder="Contoh: Spray minggu ke-2">
+                </label>
+            </details>
+            <details class="advanced-options">
+                <summary>Harga dan daftar produk</summary>
+                <p id="catalogStatus" class="status" role="status">Harga memakai Master Produk tersimpan di perangkat, bila tersedia.</p>
+            </details>
         </section>
 
         <section class="panel" aria-labelledby="resultTitle">
@@ -85,12 +94,34 @@
                 <p>Isi total air di bagian 1 dan dosis setiap produk di bagian 2 untuk melihat kebutuhan serta estimasi biaya.</p>
             </div>
             <div class="button-row">
-                <button id="imageScenarioBtn" type="button">Simpan gambar</button>
-                <button id="csvScenarioBtn" type="button">Ekspor CSV</button>
                 <button id="sendScenarioBtn" class="primary" type="button">Lanjutkan ke Catat Aktual</button>
             </div>
+            <details class="advanced-options">
+                <summary>Simpan atau bagikan estimasi</summary>
+                <div class="button-row">
+                    <button id="imageScenarioBtn" type="button">Simpan gambar</button>
+                    <button id="csvScenarioBtn" type="button">Ekspor CSV</button>
+                </div>
+            </details>
             <p class="hint">Melanjutkan ke Catat Aktual hanya membuat draf. Aktivitas baru tercatat setelah jumlah aktual dikoreksi dan dikonfirmasi.</p>
         </section>
+
+        <details id="calibrationPanel" class="panel advanced-options">
+            <summary>Kalibrasi volume air (opsional)</summary>
+            <p class="hint">Uji pada area yang diketahui dengan air bersih. Catat air yang benar-benar terpakai.</p>
+            <div class="form-grid calibration-grid">
+                <label>Luas area uji (m²)<input id="calibrationAreaM2" type="number" min="0" step="any" inputmode="decimal" placeholder="Contoh: 100"></label>
+                <label>Air yang terpakai (liter)<input id="calibrationWaterL" type="number" min="0" step="any" inputmode="decimal" placeholder="Contoh: 8"></label>
+                <label>Luas target (ha, opsional)<input id="calibrationTargetHa" type="number" min="0" step="any" inputmode="decimal" placeholder="Contoh: 0,5"></label>
+                <label>Kapasitas tangki (liter, opsional)<input id="calibrationTankL" type="number" min="0" step="any" inputmode="decimal" placeholder="Contoh: 16"></label>
+                <label>Waktu uji (menit, opsional)<input id="calibrationTimeMin" type="number" min="0" step="any" inputmode="decimal" placeholder="Contoh: 12"></label>
+                <label>Kecepatan (km/jam, opsional)<input id="calibrationSpeedKmh" type="number" min="0" step="any" inputmode="decimal" placeholder="Jika diukur"></label>
+                <label>Tekanan sprayer (opsional)<input id="calibrationPressure" maxlength="40" placeholder="Contoh: 2 bar"></label>
+            </div>
+            <div class="button-row"><button id="calculateCalibrationBtn" class="primary" type="button">Hitung kalibrasi</button><button id="saveCalibrationBtn" type="button" hidden>Simpan catatan uji</button><button id="applyCalibrationBtn" type="button" hidden>Gunakan total air</button></div>
+            <div id="calibrationResult" class="calibration-result" role="status" aria-live="polite" hidden></div><div id="calibrationHistory" class="calibration-history" aria-live="polite"></div>
+            <p class="hint">Hasil tergantung kondisi lapangan; ini menghitung volume air, bukan dosis atau setelan sprayer.</p>
+        </details>
 
         <details class="panel">
             <summary><strong>Pengaturan sinkronisasi Master Produk</strong></summary>

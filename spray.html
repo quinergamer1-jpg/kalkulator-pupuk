@@ -20,8 +20,8 @@
             <button id="newSessionBtn" class="primary">＋ Sesi Baru</button>
         </header>
 
-        <section class="panel" aria-labelledby="usageTitle">
-            <h2 id="usageTitle">Cara mencatat pemakaian di lapangan</h2>
+        <details class="panel">
+            <summary><strong>Cara mencatat pemakaian di lapangan</strong></summary>
             <ol class="steps">
                 <li>Isi penanda lahan, tanggal, dan metode. Untuk Tabur, pilih teknik sebar, tugal, atau pupuk dasar.</li>
                 <li>Opsional: bawa skenario Spray atau formula Kocor/Tabur ke sini sebagai acuan. Periksa dan koreksi jumlahnya menjadi aktual.</li>
@@ -29,7 +29,7 @@
                 <li>Ketik nama produk untuk melihat saran Master Produk, atau ketik nama produk baru. Masukkan jumlah yang benar-benar dipakai pada racikan ini.</li>
                 <li>Tekan konfirmasi setelah memeriksa data. Untuk racikan berikutnya, pilih <strong>Racik lagi / batch berbeda</strong>. Sinkronkan ke Sheet saat URL dan PIN sudah diatur.</li>
             </ol>
-        </section>
+        </details>
 
         <section class="panel" aria-labelledby="sessionTitle">
             <h2 id="sessionTitle">Sesi aplikasi</h2>
@@ -105,7 +105,10 @@
             <div id="productRows" class="product-list"></div>
             <div class="button-row">
                 <button id="addProductBtn">＋ Tambah produk</button>
-                <button id="saveBatchBtn" class="primary">Buat sesi &amp; konfirmasi pemakaian</button>
+            </div>
+            <p class="hint confirmation-hint">Periksa jumlah aktual dan total air sebelum mengonfirmasi. Konfirmasi menyimpan pemakaian ini ke riwayat perangkat.</p>
+            <div class="button-row main-confirmation-actions">
+                <button id="saveBatchBtn" class="primary">Konfirmasi pemakaian pertama</button>
             </div>
             <p class="hint safety-note">Masukkan dosis mengikuti label produk atau arahan ahli. Aplikasi menghitung kebutuhan, bukan merekomendasikan dosis.</p>
         </section>
@@ -118,20 +121,26 @@
             <div id="sessionSummary" class="summary-card"></div>
             <div class="button-row">
                 <button id="addBatchBtn" class="primary">＋ Racik lagi / batch berbeda</button>
-                <button id="imageBtn">Simpan gambar</button>
-                <button id="copyBtn">Salin rekap untuk Gemini</button>
-                <button id="csvBtn">Ekspor CSV</button>
             </div>
+            <details class="advanced-options">
+                <summary>Ekspor rekap sesi</summary>
+                <div class="button-row">
+                    <button id="imageBtn">Simpan gambar</button>
+                    <button id="copyBtn">Salin rekap teks</button>
+                    <button id="csvBtn">Ekspor CSV</button>
+                </div>
+            </details>
             <h3>Batch terkonfirmasi</h3>
             <div id="batchList" class="batch-list"></div>
         </section>
 
         <section class="panel" aria-labelledby="historyTitle">
-            <div class="section-heading">
-                <h2 id="historyTitle">Riwayat di perangkat</h2>
-                <button id="exportAllBtn">Ekspor semua data (CSV)</button>
-            </div>
+            <h2 id="historyTitle">Riwayat di perangkat</h2>
             <div id="historyList" class="history-list"></div>
+            <details class="advanced-options">
+                <summary>Ekspor atau cadangkan data</summary>
+                <div class="button-row"><button id="exportAllBtn">Ekspor semua data (CSV)</button></div>
+            </details>
         </section>
 
         <details class="panel">
@@ -192,6 +201,43 @@
                 <label>Harga kemasan (Rp)
                     <input id="masterPackagePriceInput" type="number" min="0" step="1" inputmode="numeric">
                 </label>
+                <label>Densitas (g/ml, opsional)
+                    <input id="masterDensityInput" type="number" min="0" step="any" inputmode="decimal" placeholder="Dari label/lembar teknis">
+                </label>
+                <label>Bahan aktif (untuk pestisida)
+                    <input id="masterActiveIngredientInput" maxlength="160" placeholder="Nama sesuai label produk">
+                </label>
+                <label>Kadar bahan aktif
+                    <input id="masterActiveIngredientContentInput" type="number" min="0" step="any" inputmode="decimal" placeholder="Angka sesuai label">
+                </label>
+                <label>Satuan kadar bahan aktif
+                    <select id="masterActiveIngredientUnitInput">
+                        <option value="">Pilih satuan</option>
+                        <option value="%">%</option>
+                        <option value="g/L">g/L</option>
+                        <option value="g/kg">g/kg</option>
+                        <option value="mg/L">mg/L</option>
+                        <option value="mg/kg">mg/kg</option>
+                    </select>
+                </label>
+                <details class="wide">
+                    <summary>Analisis unsur hara pupuk (% b/b)</summary>
+                    <p class="hint">Isi sesuai label atau lembar teknis. Kosongkan unsur yang tidak tercantum.</p>
+                    <div class="nutrient-grid">
+                        <label>N<input data-master-nutrient="N" type="number" min="0" max="100" step="any"></label>
+                        <label>P₂O₅<input data-master-nutrient="P2O5" type="number" min="0" max="100" step="any"></label>
+                        <label>K₂O<input data-master-nutrient="K2O" type="number" min="0" max="100" step="any"></label>
+                        <label>Ca<input data-master-nutrient="Ca" type="number" min="0" max="100" step="any"></label>
+                        <label>Mg<input data-master-nutrient="Mg" type="number" min="0" max="100" step="any"></label>
+                        <label>S<input data-master-nutrient="S" type="number" min="0" max="100" step="any"></label>
+                        <label>Fe<input data-master-nutrient="Fe" type="number" min="0" max="100" step="any"></label>
+                        <label>Mn<input data-master-nutrient="Mn" type="number" min="0" max="100" step="any"></label>
+                        <label>Zn<input data-master-nutrient="Zn" type="number" min="0" max="100" step="any"></label>
+                        <label>Cu<input data-master-nutrient="Cu" type="number" min="0" max="100" step="any"></label>
+                        <label>B<input data-master-nutrient="B" type="number" min="0" max="100" step="any"></label>
+                        <label>Mo<input data-master-nutrient="Mo" type="number" min="0" max="100" step="any"></label>
+                    </div>
+                </details>
                 <label>Status
                     <select id="masterActiveInput">
                         <option value="true">Aktif</option>
