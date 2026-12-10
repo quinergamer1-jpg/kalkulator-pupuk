@@ -15,8 +15,8 @@ Memisahkan perencanaan/estimasi dari pencatatan pemakaian aktual. Pengguna dapat
 - Harga Master Produk dapat diperbarui dari Sheet/aplikasi. Harga yang digunakan dan biaya aktual menjadi snapshot agar riwayat tidak berubah saat harga master diperbarui.
 - Skenario yang belum dikonfirmasi tidak masuk sebagai aktivitas aktual. Kalkulator Spray dapat mengekspor skenario sebagai gambar/CSV.
 - Data aktivitas tetap disimpan lokal saat offline dan disinkronkan tanpa membuat duplikat saat koneksi tersedia.
-- Sesi yang dihapus dari menu Sheet harus dihapus dari laporan dan perangkat pada sinkron berikutnya, serta tidak boleh dibuat ulang oleh retry dari salinan lokal lama.
-- Tab Aktivitas dan Ringkasan Sesi adalah laporan turunan; penghapusan sesi dilakukan melalui menu Clipsmart agar tidak muncul kembali saat laporan dibangun ulang.
+- Sesi dapat dihapus dari aplikasi HTML atau menu Clipsmart di Sheet. Penghapusan disimpan sebagai tombstone agar laporan dan perangkat lain ikut diperbarui saat sinkron, serta retry dari salinan lokal lama tidak menghidupkan kembali sesi.
+- Tab Aktivitas dan Ringkasan Sesi adalah laporan turunan; jangan menghapus baris laporan langsung. Hapus sesi lewat aplikasi atau menu Clipsmart agar penghapusan tercatat di penyimpanan kanonis.
 
 ## Alur yang dituju
 
@@ -68,20 +68,13 @@ Kalkulator Spray tidak mewajibkan nama lahan. Label skenario boleh diisi untuk g
 
 ### 5. Validasi sebelum dinyatakan selesai
 
-- [x] Kalkulator Spray menghitung total air, produk, biaya, biaya/liter, dan biaya/tanaman dengan benar; kosongnya jumlah tanaman tidak menghalangi estimasi lain.
-- [x] Ekspor gambar/CSV menampilkan skenario, jumlah, satuan, dan biaya tanpa mencatatnya sebagai aktivitas.
-- [x] Draf formula Spray/Kocor/Tabur dapat diedit; nilai rencana tetap tersimpan saat nilai aktual dikoreksi.
-- [x] Konfirmasi aktivitas menyimpan nilai aktual; batch tambahan boleh mempunyai produk dan takaran berbeda.
-- [x] Harga katalog offline dapat dipakai untuk produk baru tertunda; biaya gabungan yang tidak lengkap ditandai, bukan disajikan sebagai total penuh.
-- [x] Uji sinkronisasi Apps Script dengan mock.
-- [ ] Uji Sheet nyata setelah URL/PIN dideploy.
-- [x] Jalankan pemeriksaan sintaks, tes terarah, dan `git diff --check`.
+Fitur inti dan kalkulasi sudah diperiksa secara lokal serta dengan simulasi. Status validasi langsung dan pekerjaan yang masih tersisa dicatat hanya pada checklist resmi di bagian **Tahap 5 — Rencana, aktual, dan uji lapangan**.
 
 ## Batasan dan catatan
 
 - Prototipe `foliar_aplikasi_v8.html` tidak disertakan; pola kalkulator yang relevan sudah diimplementasikan pada halaman Kalkulator Spray. Integrasi Supabase/inventaris prototipe tidak digunakan.
 - Skenario yang belum diaplikasikan tidak dicampur ke laporan pemakaian aktual. Jika kelak perlu menyimpan skenario di Sheet, buat pemisahan eksplisit dari tabel aktivitas.
-- Sinkronisasi catatan aktual dari aplikasi ke Sheet belum diverifikasi; Apps Script dan URL/PIN sudah diuji dengan permintaan kosong.
+- Sinkronisasi catatan aktual dan penghapusan sesi aplikasi ke Sheet masih menunggu uji langsung; endpoint sebelumnya baru diuji dengan permintaan kosong. Perubahan terakhir memerlukan Code.gs versi terbaru pada deployment aktif.
 - Validasi langsung 10 Desember 2026: endpoint Web App merespons, menerima PIN yang diberikan, dan mengembalikan katalog produk kosong. Kalkulator lokal menghasilkan 1.400 ml dan Rp 50.400 pada skenario uji; ekspor CSV 550 B berhasil diunduh. Tidak ada catatan/produk contoh yang dikirim ke Sheet. Sinkronisasi record aktual dan mode offline perangkat masih menunggu verifikasi.
 
 ## Aturan Penyederhanaan UI Kalkulator Spray
@@ -259,10 +252,11 @@ Tahapan berikut wajib dikerjakan berurutan. Setiap kotak hanya boleh diceklis se
 - [x] Uji tombol Hitung dan ekspor CSV Kalkulator Spray di browser lokal; skenario 7 ml/L × 200 L menghasilkan 1.400 ml, Rp 50.400 (kemasan 1.000 ml/Rp 36.000), dan file CSV berhasil diunduh.
 - [x] Uji endpoint Sheet nyata dengan permintaan sinkron kosong; URL/PIN diterima dan katalog merespons (0 produk).
 - [x] Sediakan penghapusan satu sesi lewat aplikasi HTML dan menu Sheet, dengan konfirmasi; hapus semua batch/produk dalam sesi, antrekan tombstone saat offline, dan cegah sync lama menghidupkan ulang sesi yang sudah dihapus.
-- [ ] Validasi langsung penghapusan sesi dari aplikasi hingga tombstone tersimpan di Sheet dan salinan perangkat lain ikut terhapus saat sinkron.
-- [ ] Uji pengiriman satu aktivitas aktual ke Sheet setelah ada catatan nyata yang siap disinkronkan.
-- [ ] Uji hapus satu sesi dari menu Sheet; semua baris laporan hilang dan salinan perangkat terhapus pada sinkron berikutnya.
-- [ ] Uji offline di perangkat, Master kosong/berisi, produk manual dan data harga/hara parsial, reset skenario di browser, ekspor Catat Aktual, serta pemulihan backup.
+- [ ] Pastikan deployment memakai Code.gs terbaru dan tombol Hapus sesi tampil pada aplikasi versi terbaru.
+- [ ] Validasi pengiriman satu aktivitas nyata ke Sheet dengan nilai yang cocok.
+- [ ] Validasi penghapusan dari aplikasi sampai tombstone tersimpan di Sheet dan salinan perangkat lain ikut terhapus saat sinkron.
+- [ ] Validasi penghapusan dari menu Sheet sampai semua laporan terbarui dan perangkat lain menerapkan penghapusan.
+- [ ] Uji penghapusan saat offline, offline umum, Master kosong/berisi, produk manual dan data harga/hara parsial, reset skenario, ekspor Catat Aktual, serta pemulihan backup.
 - [x] Uji UI HP untuk kontras, keterbacaan, ukuran sentuh, pesan error, dan scroll horizontal pada kalkulator dan ringkasan aktual.
 - [x] Jalankan tes hitung, pemeriksaan sintaks relevan, dan `git diff --check`; catat hasil dan keterbatasan sebelum menyebut siap.
 - [x] Perbarui teks petunjuk setelah alur baru tervalidasi.
