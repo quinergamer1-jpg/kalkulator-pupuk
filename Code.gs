@@ -499,7 +499,9 @@ function getProductCatalog(spreadsheet) {
     const name = String(row[0] || '').trim();
     if (!name || name.length > 100) return;
     const key = name.toLocaleLowerCase();
-    if (productsByName[key]) return;
+    if (productsByName[key]) {
+      throw new Error(`Nama produk duplikat di Master Produk: "${name}". Sisakan satu baris untuk tiap nama produk.`);
+    }
     productsByName[key] = {
       name: name,
       category: PRODUCT_CATEGORIES.includes(row[1]) ? row[1] : 'Pupuk',
@@ -574,7 +576,12 @@ function applyProductChanges(spreadsheet, changes) {
   const indexByName = Object.create(null);
   rows.forEach((row, index) => {
     const name = String(row[0] || '').trim();
-    if (name) indexByName[name.toLocaleLowerCase()] = index;
+    if (!name) return;
+    const key = name.toLocaleLowerCase();
+    if (indexByName[key] !== undefined) {
+      throw new Error(`Nama produk duplikat di Master Produk: "${name}". Rapikan baris duplikat sebelum menyimpan perubahan.`);
+    }
+    indexByName[key] = index;
   });
   let latestTimestamp = rows.reduce((latest, row) => Math.max(latest, dateToMilliseconds(row[22])), 0);
   const now = Math.max(Date.now(), latestTimestamp + 1);

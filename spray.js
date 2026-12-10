@@ -1044,6 +1044,31 @@
         const activeIngredientContent = toNumber($('#masterActiveIngredientContentInput').value);
         const activeIngredientUnit = $('#masterActiveIngredientUnitInput').value;
         const active = $('#masterActiveInput').value === 'true';
+        const numericFields = [
+            ['isi kemasan', $('#masterPackageSizeInput').value],
+            ['harga kemasan', $('#masterPackagePriceInput').value],
+            ['densitas', $('#masterDensityInput').value],
+            ['kadar bahan aktif', $('#masterActiveIngredientContentInput').value],
+            ...[...document.querySelectorAll('[data-master-nutrient]')]
+                .map((input) => [`hara ${input.dataset.masterNutrient}`, input.value])
+        ];
+        const invalidNumericField = numericFields.find(([label, raw]) => {
+            if (!String(raw).trim()) return false;
+            const value = Number(String(raw).trim().replace(',', '.'));
+            if (!Number.isFinite(value) || value < 0) return true;
+            return label.startsWith('hara ') && value > 100;
+        });
+        if (invalidNumericField) {
+            const message = invalidNumericField[0].startsWith('hara ')
+                ? `Nilai ${invalidNumericField[0]} harus 0–100% sesuai label produk.`
+                : `Nilai ${invalidNumericField[0]} harus berupa angka nol atau lebih.`;
+            setStatus($('#productMasterStatus'), message, 'error');
+            return;
+        }
+        if (activeIngredientContent > 0 && !activeIngredientUnit) {
+            setStatus($('#productMasterStatus'), 'Pilih satuan kadar bahan aktif sesuai label produk.', 'error');
+            return;
+        }
         const existing = productCatalog.find((product) => product.name.toLocaleLowerCase('id') === name.toLocaleLowerCase('id'));
         if (!name || name.length > 100 || !CATEGORIES.includes(category) || !UNITS.includes(unit)) {
             setStatus($('#productMasterStatus'), 'Isi nama, kategori, dan satuan produk yang valid.', 'error');
