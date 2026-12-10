@@ -258,7 +258,8 @@ Tahapan berikut wajib dikerjakan berurutan. Setiap kotak hanya boleh diceklis se
 - [x] Uji alur kalkulator → Catat Aktual → koreksi aktual → konfirmasi. Jumlah aktual, air, biaya, dan hara dibandingkan dengan rencana.
 - [x] Uji tombol Hitung dan ekspor CSV Kalkulator Spray di browser lokal; skenario 7 ml/L × 200 L menghasilkan 1.400 ml, Rp 50.400 (kemasan 1.000 ml/Rp 36.000), dan file CSV berhasil diunduh.
 - [x] Uji endpoint Sheet nyata dengan permintaan sinkron kosong; URL/PIN diterima dan katalog merespons (0 produk).
-- [x] Tambahkan menu hapus satu sesi dari Aktivitas/Ringkasan Sesi dengan konfirmasi, hilangkan data dari laporan/penyimpanan kanonis, dan kirim tombstone ke perangkat. Uji mock memastikan retry lokal tidak dapat menghidupkan sesi yang dihapus.
+- [x] Sediakan penghapusan satu sesi lewat aplikasi HTML dan menu Sheet, dengan konfirmasi; hapus semua batch/produk dalam sesi, antrekan tombstone saat offline, dan cegah sync lama menghidupkan ulang sesi yang sudah dihapus.
+- [ ] Validasi langsung penghapusan sesi dari aplikasi hingga tombstone tersimpan di Sheet dan salinan perangkat lain ikut terhapus saat sinkron.
 - [ ] Uji pengiriman satu aktivitas aktual ke Sheet setelah ada catatan nyata yang siap disinkronkan.
 - [ ] Uji hapus satu sesi dari menu Sheet; semua baris laporan hilang dan salinan perangkat terhapus pada sinkron berikutnya.
 - [ ] Uji offline di perangkat, Master kosong/berisi, produk manual dan data harga/hara parsial, reset skenario di browser, ekspor Catat Aktual, serta pemulihan backup.

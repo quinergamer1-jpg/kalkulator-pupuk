@@ -117,6 +117,8 @@ function doPost(event) {
 
     const incoming = Array.isArray(body.records) ? body.records : [];
     if (incoming.length > 500) return jsonOutput({ ok: false, error: 'Maksimal 500 sesi per sinkronisasi.' });
+    const requestedDeletes = Array.isArray(body.deletes) ? body.deletes : [];
+    if (requestedDeletes.length > 500) return jsonOutput({ ok: false, error: 'Maksimal 500 penghapusan sesi per sinkronisasi.' });
     const incomingProducts = Array.isArray(body.products) ? body.products : [];
     if (incomingProducts.length > 500) return jsonOutput({ ok: false, error: 'Maksimal 500 perubahan master produk per sinkronisasi.' });
 
@@ -132,8 +134,39 @@ function doPost(event) {
     const newestServerTime = rows.reduce((latest, row) => Math.max(latest, Number(row[1]) || 0), 0);
     const now = Math.max(Date.now(), newestServerTime + 1);
     const acceptedIds = [];
+    const acceptedDeletes = [];
     const conflictRecords = [];
     let changed = false;
+    requestedDeletes.forEach((rawId) => {
+      if (typeof rawId !== 'string' || !rawId || rawId.length > 120) {
+        throw new Error('ID sesi yang akan dihapus tidak valid.');
+      }
+      const index = indexById[rawId];
+      if (index !== undefined) {
+        const stored = JSON.parse(rows[index][2]);
+        if (stored.deleted === true) {
+          acceptedDeletes.push(rawId);
+          return;
+        }
+        rows[index] = [rawId, now, JSON.stringify({
+          id: rawId,
+          deleted: true,
+          deletedAt: now,
+          updatedAt: now
+        })];
+      } else {
+        indexById[rawId] = rows.length;
+        rows.push([rawId, now, JSON.stringify({
+          id: rawId,
+          deleted: true,
+          deletedAt: now,
+          updatedAt: now
+        })]);
+      }
+      acceptedDeletes.push(rawId);
+      changed = true;
+    });
+
     incoming.forEach((record) => {
       validateSession(record);
       const index = indexById[record.id];
@@ -183,6 +216,7 @@ function doPost(event) {
       now: now,
       records: Object.keys(responseById).map((id) => responseById[id]),
       acceptedIds: acceptedIds,
+      acceptedDeletes: acceptedDeletes,
       products: products,
       acceptedProductNames: productChanges.acceptedNames,
       productConflicts: productChanges.conflicts

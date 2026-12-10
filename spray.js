@@ -9,6 +9,7 @@
     const SYNC_STATE_KEY = 'cs_field_sync_state_v1';
     const PRODUCT_CATALOG_KEY = 'cs_field_product_catalog_v1';
     const PRODUCT_PENDING_KEY = 'cs_field_product_pending_v1';
+    const SESSION_DELETE_PENDING_KEY = 'cs_field_session_delete_pending_v1';
     const UNITS = ['ml', 'L', 'g', 'kg', 'pcs'];
     const CATEGORIES = ['Pupuk', 'Insektisida', 'Fungisida', 'Herbisida', 'Lainnya'];
     const METHODS = {
@@ -216,6 +217,20 @@
 
     function saveSyncState(state) {
         localStorage.setItem(SYNC_STATE_KEY, JSON.stringify(state));
+    }
+
+    function getPendingSessionDeletes() {
+        try {
+            const value = JSON.parse(localStorage.getItem(SESSION_DELETE_PENDING_KEY) || '[]');
+            return Array.isArray(value) ? [...new Set(value.filter((id) => typeof id === 'string' && id))] : [];
+        } catch (error) {
+            console.error('Antrean penghapusan sesi tidak dapat dibaca:', error);
+            return [];
+        }
+    }
+
+    function savePendingSessionDeletes(ids) {
+        localStorage.setItem(SESSION_DELETE_PENDING_KEY, JSON.stringify([...new Set(ids)]));
     }
 
     function newSessionRecord(fields) {
@@ -653,7 +668,7 @@
         addProductRow();
     }
 
-    function clearActiveSessionAfterRemoteDeletion() {
+    function clearActiveSessionAfterRemoteDeletion(message = 'Sesi ini dihapus dari Sheet dan di perangkat.') {
         activeSession = null;
         $('#landInput').value = '';
         $('#dateInput').value = todayLocal();
@@ -672,7 +687,7 @@
         $('#batchPanel').hidden = false;
         $('#summaryPanel').hidden = true;
         $('#saveSessionBtn').hidden = true;
-        setStatus($('#sessionStatus'), 'Sesi ini dihapus dari Sheet dan di perangkat.', 'success');
+        setStatus($('#sessionStatus'), message, 'success');
     }
 
     function unitInfo(unit) {
@@ -849,6 +864,29 @@
         } catch (error) {
             console.error('Batch gagal dihapus:', error);
             showToast(`Gagal menghapus batch: ${error.message}`);
+        }
+    }
+
+    async function removeSession(session) {
+        const batchCount = (session.batches || []).length;
+        const productCount = (session.batches || []).reduce((sum, batch) => sum + (batch.items || []).length, 0);
+        const label = session.land || 'Tanpa nama lahan';
+        if (!window.confirm(`Hapus sesi "${label}" tanggal ${session.date || '—'} beserta ${batchCount} batch dan ${productCount} catatan produk? Penghapusan berlaku di perangkat ini dan akan diteruskan ke Google Sheets saat sinkronisasi. Tindakan ini tidak dapat dibatalkan.`)) return;
+
+        const pendingDeletes = getPendingSessionDeletes();
+        if (!pendingDeletes.includes(session.id)) pendingDeletes.push(session.id);
+        try {
+            savePendingSessionDeletes(pendingDeletes);
+            await deleteSessionFromDb(session.id);
+            if (activeSession && activeSession.id === session.id) {
+                clearActiveSessionAfterRemoteDeletion('Sesi dihapus dari perangkat dan menunggu sinkronisasi ke Google Sheets.');
+            }
+            await renderEverything();
+            setStatus($('#syncStatus'), 'Sesi dihapus dari perangkat dan menunggu sinkronisasi ke Google Sheets.', '');
+            syncCloud(false);
+        } catch (error) {
+            console.error('Sesi gagal dihapus:', error);
+            showToast(`Gagal menghapus sesi: ${error.message}`);
         }
     }
 
@@ -1067,7 +1105,16 @@
             button.textContent = activeSession && activeSession.id === session.id ? 'Aktif' : 'Buka';
             button.disabled = Boolean(activeSession && activeSession.id === session.id);
             button.addEventListener('click', () => loadSession(session));
-            item.append(text, button);
+            const actions = document.createElement('div');
+            actions.className = 'history-actions';
+            const deleteButton = document.createElement('button');
+            deleteButton.type = 'button';
+            deleteButton.className = 'danger-button';
+            deleteButton.textContent = 'Hapus sesi';
+            deleteButton.setAttribute('aria-label', `Hapus sesi ${labelForSession(session)}`);
+            deleteButton.addEventListener('click', () => removeSession(session));
+            actions.append(button, deleteButton);
+            item.append(text, actions);
             $('#historyList').appendChild(item);
         });
     }
@@ -1389,18 +1436,30 @@
         try {
             const sessions = await readAllSessions();
             const state = getSyncState();
+            const pendingDeletes = getPendingSessionDeletes();
             const response = await fetch(settings.url, {
                 method: 'POST',
                 body: JSON.stringify({
                     pin: settings.pin,
                     since: Number(state.since) || 0,
                     records: sessions.filter((session) => (session.updatedAt || 0) > (session.syncedAt || 0)),
+                    deletes: pendingDeletes,
                     products: pendingProductChanges
                 })
             });
             if (!response.ok) throw new Error(`Server membalas HTTP ${response.status}.`);
             const result = await response.json();
             if (!result || result.ok !== true) throw new Error(result && result.error ? result.error : 'Respons sinkronisasi tidak valid.');
+            if (pendingDeletes.length && !Array.isArray(result.acceptedDeletes)) {
+                throw new Error('Apps Script belum mendukung penghapusan sesi dari aplikasi. Perbarui Code.gs dan deploy versi terbaru.');
+            }
+            if (Array.isArray(result.acceptedDeletes)) {
+                const acceptedDeletes = new Set(result.acceptedDeletes.map(String));
+                if (pendingDeletes.some((id) => !acceptedDeletes.has(id))) {
+                    throw new Error('Sebagian penghapusan sesi belum dikonfirmasi Sheet. Antrean tetap tersimpan untuk dicoba lagi.');
+                }
+                savePendingSessionDeletes(pendingDeletes.filter((id) => !acceptedDeletes.has(id)));
+            }
             let catalogMessage = '';
             let productConflictNames = [];
             if (Array.isArray(result.products)) {
@@ -1476,6 +1535,10 @@
         } finally {
             syncing = false;
         }
+    }
+
+    function labelForSession(session) {
+        return `${session.land || 'Tanpa nama lahan'} tanggal ${session.date || ''}`;
     }
 
     function loadDraft() {

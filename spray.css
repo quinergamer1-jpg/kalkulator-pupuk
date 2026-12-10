@@ -104,7 +104,10 @@ input:focus, select:focus { outline: 3px solid #16653424; border-color: var(--gr
 .scenario-table th, .scenario-table td { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; }
 .scenario-table th { color: var(--muted); }
 .history-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.history-item button { min-height: 36px; }
+.history-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.history-item button { min-height: 40px; }
+.history-item .danger-button { border-color: #b91c1c; background: #dc2626; color: #fff; }
+.history-item .danger-button:hover { background: #b91c1c; }
 .safety-note { margin-top: 12px; padding: 9px; border-left: 3px solid #d97706; background: #fffbeb; }
 .file-button { display: inline-flex; align-items: center; position: relative; overflow: hidden; }
 .file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
@@ -126,4 +129,5 @@ details summary { cursor: pointer; }
     .calculator-product-row .dose-fields { grid-template-columns: 1fr 1fr; }
     .summary-totals { grid-template-columns: 1fr 1fr; }
     .history-item { align-items: flex-start; }
+    .history-actions { flex-direction: column; }
 }
