@@ -105,6 +105,17 @@
         });
     }
 
+    async function deleteSessionFromDb(id) {
+        const db = await dbPromise;
+        return new Promise((resolve, reject) => {
+            const transaction = db.transaction(STORE, 'readwrite');
+            transaction.objectStore(STORE).delete(id);
+            transaction.oncomplete = resolve;
+            transaction.onerror = () => reject(transaction.error || new Error('Gagal menghapus sesi yang sudah dihapus di Sheet.'));
+            transaction.onabort = () => reject(transaction.error || new Error('Penghapusan sesi lokal dibatalkan.'));
+        });
+    }
+
     async function saveAllSessions(sessions) {
         const db = await dbPromise;
         return new Promise((resolve, reject) => {
@@ -640,6 +651,28 @@
         $('#repeatInput').value = '1';
         $('#productRows').replaceChildren();
         addProductRow();
+    }
+
+    function clearActiveSessionAfterRemoteDeletion() {
+        activeSession = null;
+        $('#landInput').value = '';
+        $('#dateInput').value = todayLocal();
+        $('#methodInput').value = 'spray';
+        $('#methodInput').disabled = false;
+        $('#taburTechniqueInput').value = 'sebar';
+        $('#plantCountInput').value = '';
+        $('#areaM2Input').value = '';
+        $('#applicationPointsInput').value = '';
+        $('#taburAreaDoseInput').value = '';
+        $('#taburPointDoseInput').value = '';
+        $('#noteInput').value = '';
+        renderDraftEstimate(null);
+        updateMethodUI();
+        resetBatchForm();
+        $('#batchPanel').hidden = false;
+        $('#summaryPanel').hidden = true;
+        $('#saveSessionBtn').hidden = true;
+        setStatus($('#sessionStatus'), 'Sesi ini dihapus dari Sheet dan di perangkat.', 'success');
     }
 
     function unitInfo(unit) {
@@ -1398,7 +1431,14 @@
             const localById = new Map(sessions.map((session) => [session.id, session]));
             const remote = Array.isArray(result.records) ? result.records : [];
             for (const cloudSession of remote) {
-                if (!cloudSession || typeof cloudSession.id !== 'string' || !Array.isArray(cloudSession.batches)) continue;
+                if (!cloudSession || typeof cloudSession.id !== 'string') continue;
+                if (cloudSession.deleted === true) {
+                    await deleteSessionFromDb(cloudSession.id);
+                    localById.delete(cloudSession.id);
+                    if (activeSession && activeSession.id === cloudSession.id) clearActiveSessionAfterRemoteDeletion();
+                    continue;
+                }
+                if (!Array.isArray(cloudSession.batches)) continue;
                 const local = localById.get(cloudSession.id);
                 if (!local || (cloudSession.updatedAt || 0) > (local.updatedAt || 0)) {
                     cloudSession.syncedAt = cloudSession.updatedAt || Date.now();

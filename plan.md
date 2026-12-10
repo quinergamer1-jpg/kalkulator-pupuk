@@ -15,6 +15,8 @@ Memisahkan perencanaan/estimasi dari pencatatan pemakaian aktual. Pengguna dapat
 - Harga Master Produk dapat diperbarui dari Sheet/aplikasi. Harga yang digunakan dan biaya aktual menjadi snapshot agar riwayat tidak berubah saat harga master diperbarui.
 - Skenario yang belum dikonfirmasi tidak masuk sebagai aktivitas aktual. Kalkulator Spray dapat mengekspor skenario sebagai gambar/CSV.
 - Data aktivitas tetap disimpan lokal saat offline dan disinkronkan tanpa membuat duplikat saat koneksi tersedia.
+- Sesi yang dihapus dari menu Sheet harus dihapus dari laporan dan perangkat pada sinkron berikutnya, serta tidak boleh dibuat ulang oleh retry dari salinan lokal lama.
+- Tab Aktivitas dan Ringkasan Sesi adalah laporan turunan; penghapusan sesi dilakukan melalui menu Clipsmart agar tidak muncul kembali saat laporan dibangun ulang.
 
 ## Alur yang dituju
 
@@ -256,7 +258,9 @@ Tahapan berikut wajib dikerjakan berurutan. Setiap kotak hanya boleh diceklis se
 - [x] Uji alur kalkulator → Catat Aktual → koreksi aktual → konfirmasi. Jumlah aktual, air, biaya, dan hara dibandingkan dengan rencana.
 - [x] Uji tombol Hitung dan ekspor CSV Kalkulator Spray di browser lokal; skenario 7 ml/L × 200 L menghasilkan 1.400 ml, Rp 50.400 (kemasan 1.000 ml/Rp 36.000), dan file CSV berhasil diunduh.
 - [x] Uji endpoint Sheet nyata dengan permintaan sinkron kosong; URL/PIN diterima dan katalog merespons (0 produk).
+- [x] Tambahkan menu hapus satu sesi dari Aktivitas/Ringkasan Sesi dengan konfirmasi, hilangkan data dari laporan/penyimpanan kanonis, dan kirim tombstone ke perangkat. Uji mock memastikan retry lokal tidak dapat menghidupkan sesi yang dihapus.
 - [ ] Uji pengiriman satu aktivitas aktual ke Sheet setelah ada catatan nyata yang siap disinkronkan.
+- [ ] Uji hapus satu sesi dari menu Sheet; semua baris laporan hilang dan salinan perangkat terhapus pada sinkron berikutnya.
 - [ ] Uji offline di perangkat, Master kosong/berisi, produk manual dan data harga/hara parsial, reset skenario di browser, ekspor Catat Aktual, serta pemulihan backup.
 - [x] Uji UI HP untuk kontras, keterbacaan, ukuran sentuh, pesan error, dan scroll horizontal pada kalkulator dan ringkasan aktual.
 - [x] Jalankan tes hitung, pemeriksaan sintaks relevan, dan `git diff --check`; catat hasil dan keterbatasan sebelum menyebut siap.

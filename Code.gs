@@ -49,6 +49,8 @@ function onOpen() {
     .addItem('Siapkan Master Produk', 'setupMasterProduct')
     .addItem('Atur PIN sinkronisasi', 'setSyncPin')
     .addItem('Bangun ulang rekap', 'rebuildReports')
+    .addSeparator()
+    .addItem('Hapus sesi terpilih (semua produk)', 'deleteSelectedSession')
     .addToUi();
 }
 
@@ -144,6 +146,10 @@ function doPost(event) {
       }
 
       const stored = JSON.parse(rows[index][2]);
+      if (stored.deleted === true) {
+        conflictRecords.push(stored);
+        return;
+      }
       if ((stored.updatedAt || 0) < (record.updatedAt || 0)) {
         rows[index] = [record.id, now, JSON.stringify(record)];
         acceptedIds.push(record.id);
@@ -190,6 +196,9 @@ function doPost(event) {
 }
 
 function validateSession(record) {
+  if (record && record.deleted === true) {
+    throw new Error('Penanda penghapusan hanya dapat dibuat dari menu Clipsmart di Sheet.');
+  }
   if (!record || typeof record.id !== 'string' || !record.id || record.id.length > 120) {
     throw new Error('ID sesi tidak valid.');
   }
@@ -256,9 +265,64 @@ function rebuildReports() {
   SpreadsheetApp.getUi().alert('Rekap aktivitas Clipsmart selesai dibangun ulang.');
 }
 
+function deleteSelectedSession() {
+  const ui = SpreadsheetApp.getUi();
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  const reportSheet = spreadsheet.getActiveSheet();
+  const reportName = reportSheet.getName();
+  if (!['Aktivitas', 'Ringkasan Sesi'].includes(reportName)) {
+    ui.alert('Pilih baris dari tab Aktivitas atau Ringkasan Sesi terlebih dahulu.');
+    return;
+  }
+  const selection = reportSheet.getActiveRange();
+  if (!selection || selection.getNumRows() !== 1 || selection.getRow() < 2) {
+    ui.alert('Pilih satu baris data (bukan judul) dari Aktivitas atau Ringkasan Sesi.');
+    return;
+  }
+  const sessionId = String(reportSheet.getRange(selection.getRow(), 1).getValue() || '').trim();
+  if (!sessionId) {
+    ui.alert('ID sesi pada baris terpilih tidak ditemukan.');
+    return;
+  }
+
+  const dataSheet = getSheet(spreadsheet, DATA_SHEET, ['id', 'serverUpdatedAt', 'json']);
+  const lastRow = dataSheet.getLastRow();
+  const rows = lastRow > 1 ? dataSheet.getRange(2, 1, lastRow - 1, 3).getValues() : [];
+  const index = rows.findIndex((row) => String(row[0]) === sessionId);
+  if (index < 0) {
+    ui.alert('Sesi tidak ditemukan di data penyimpanan. Bangun ulang rekap sebelum mencoba lagi.');
+    return;
+  }
+  const stored = JSON.parse(rows[index][2]);
+  if (stored.deleted === true) {
+    ui.alert('Sesi ini sudah dihapus.');
+    return;
+  }
+
+  const productCount = (stored.batches || []).reduce((sum, batch) => sum + (batch.items || []).length, 0);
+  const confirmation = ui.alert(
+    'Hapus satu sesi?',
+    `Sesi "${stored.land || 'Tanpa nama'}" tanggal ${stored.date || '—'} beserta ${stored.batches ? stored.batches.length : 0} batch dan ${productCount} catatan produk akan dihapus dari laporan dan data Sheet. Perangkat akan menerapkan penghapusan ini saat sinkron berikutnya. Lanjutkan?`,
+    ui.ButtonSet.YES_NO
+  );
+  if (confirmation !== ui.Button.YES) return;
+
+  const deletedAt = Math.max(Date.now(), (Number(rows[index][1]) || 0) + 1);
+  rows[index] = [sessionId, deletedAt, JSON.stringify({
+    id: sessionId,
+    deleted: true,
+    deletedAt: deletedAt,
+    updatedAt: deletedAt
+  })];
+  dataSheet.getRange(2, 1, rows.length, 3).setValues(rows);
+  rebuild(spreadsheet, rows);
+  ui.alert('Sesi dihapus dari Aktivitas dan semua rekap. Perangkat akan menghapus salinannya saat disinkronkan.');
+}
+
 function rebuild(spreadsheet, rows) {
   const sessions = rows
     .map((row) => JSON.parse(row[2]))
+    .filter((session) => session && session.deleted !== true)
     .sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))
       || (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
   const sprayIntervals = buildSprayIntervals(sessions);

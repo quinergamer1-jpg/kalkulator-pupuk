@@ -101,6 +101,8 @@ Google Sheet belum dianggap terhubung sampai Web App Apps Script dideploy dan UR
 3. Pilih **Deploy → New deployment → Web app**. Jalankan sebagai akun pemilik spreadsheet dan pilih tingkat akses yang memungkinkan aplikasi mengirim permintaan. Untuk aplikasi statis tanpa login Google, akses anonim mungkin diperlukan; PIN hanya pembatas sederhana, jadi batasi akses spreadsheet dan jangan gunakan data yang memerlukan perlindungan kuat.
 4. Deploy, izinkan otorisasi yang diminta Google, lalu salin URL Web App berakhiran `/exec` dan PIN ke bagian **Sinkron Google Sheets** di aplikasi.
 5. Setelah mengubah `Code.gs`, perbarui deployment Web App ke versi baru. Tab laporan dan `Master Produk` dibuat otomatis saat sinkronisasi pertama.
+6. Untuk menghapus aktivitas, pilih satu baris sesi pada tab **Aktivitas** atau **Ringkasan Sesi**, lalu pilih **Clipsmart → Hapus sesi terpilih (semua produk)** dan konfirmasi. Aksi ini menghapus seluruh batch/produk sesi tersebut dari laporan; perangkat akan menghapus salinannya saat sinkron berikutnya. Jangan menghapus baris laporan dengan tombol hapus baris biasa, karena laporan dibangun ulang dari `_data`.
+7. Produk di tab **Master Produk** dapat dihapus dengan menghapus baris produk; perubahan akan terlihat di aplikasi setelah katalog diperbarui.
 
 ## Offline, privasi, dan analisis
 
