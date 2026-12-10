@@ -62,7 +62,7 @@ Kalkulator Spray tidak mewajibkan nama lahan. Label skenario boleh diisi untuk g
 - [x] Pastikan retry sinkronisasi tidak menggandakan aktivitas; tampilkan status gagal atau konflik secara jelas.
 - [x] Sertakan petunjuk pemasangan, konfigurasi PIN/URL, dan deployment Web App.
 - [x] Uji bentuk laporan dan produk master dengan mock Apps Script.
-- [ ] Uji koneksi nyata setelah Web App dideploy ke Sheet pengguna dan URL/PIN tersedia.
+- [x] Uji koneksi nyata setelah Web App dideploy ke Sheet pengguna dan URL/PIN tersedia; endpoint mengembalikan respons sukses dan katalog kosong (tidak ada produk uji yang dibuat).
 
 ### 5. Validasi sebelum dinyatakan selesai
 
@@ -79,7 +79,8 @@ Kalkulator Spray tidak mewajibkan nama lahan. Label skenario boleh diisi untuk g
 
 - Prototipe `foliar_aplikasi_v8.html` tidak disertakan; pola kalkulator yang relevan sudah diimplementasikan pada halaman Kalkulator Spray. Integrasi Supabase/inventaris prototipe tidak digunakan.
 - Skenario yang belum diaplikasikan tidak dicampur ke laporan pemakaian aktual. Jika kelak perlu menyimpan skenario di Sheet, buat pemisahan eksplisit dari tabel aktivitas.
-- Aplikasi belum terhubung ke Sheet sungguhan sampai Apps Script dideploy dan konfigurasi aplikasi diisi.
+- Sinkronisasi catatan aktual dari aplikasi ke Sheet belum diverifikasi; Apps Script dan URL/PIN sudah diuji dengan permintaan kosong.
+- Validasi langsung 10 Desember 2026: endpoint Web App merespons, menerima PIN yang diberikan, dan mengembalikan katalog produk kosong. Uji ini tidak mengirim catatan/produk contoh; sinkronisasi record aktual, ekspor file, dan mode offline perangkat masih menunggu verifikasi.
 
 ## Aturan Penyederhanaan UI Kalkulator Spray
 
