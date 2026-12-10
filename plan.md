@@ -80,7 +80,7 @@ Kalkulator Spray tidak mewajibkan nama lahan. Label skenario boleh diisi untuk g
 - Prototipe `foliar_aplikasi_v8.html` tidak disertakan; pola kalkulator yang relevan sudah diimplementasikan pada halaman Kalkulator Spray. Integrasi Supabase/inventaris prototipe tidak digunakan.
 - Skenario yang belum diaplikasikan tidak dicampur ke laporan pemakaian aktual. Jika kelak perlu menyimpan skenario di Sheet, buat pemisahan eksplisit dari tabel aktivitas.
 - Sinkronisasi catatan aktual dari aplikasi ke Sheet belum diverifikasi; Apps Script dan URL/PIN sudah diuji dengan permintaan kosong.
-- Validasi langsung 10 Desember 2026: endpoint Web App merespons, menerima PIN yang diberikan, dan mengembalikan katalog produk kosong. Uji ini tidak mengirim catatan/produk contoh; sinkronisasi record aktual, ekspor file, dan mode offline perangkat masih menunggu verifikasi.
+- Validasi langsung 10 Desember 2026: endpoint Web App merespons, menerima PIN yang diberikan, dan mengembalikan katalog produk kosong. Kalkulator lokal menghasilkan 1.400 ml dan Rp 50.400 pada skenario uji; ekspor CSV 550 B berhasil diunduh. Tidak ada catatan/produk contoh yang dikirim ke Sheet. Sinkronisasi record aktual dan mode offline perangkat masih menunggu verifikasi.
 
 ## Aturan Penyederhanaan UI Kalkulator Spray
 
@@ -254,8 +254,10 @@ Tahapan berikut wajib dikerjakan berurutan. Setiap kotak hanya boleh diceklis se
 - [x] Tampilkan rencana dan aktual terpisah untuk air, tanaman/luas, tangki, produk, biaya, dan hara.
 - [x] Koreksi aktual tidak mengubah rencana; biaya aktual memakai kuantitas dan snapshot harga/analisis yang digunakan.
 - [x] Uji alur kalkulator → Catat Aktual → koreksi aktual → konfirmasi. Jumlah aktual, air, biaya, dan hara dibandingkan dengan rencana.
-- [ ] Uji ekspor CSV dan sinkron ke Sheet nyata setelah URL/PIN Web App tersedia.
-- [ ] Uji offline, master kosong/berisi, produk manual, data harga/hara parsial, reset, ekspor, dan pemulihan skenario.
+- [x] Uji tombol Hitung dan ekspor CSV Kalkulator Spray di browser lokal; skenario 7 ml/L × 200 L menghasilkan 1.400 ml, Rp 50.400 (kemasan 1.000 ml/Rp 36.000), dan file CSV berhasil diunduh.
+- [x] Uji endpoint Sheet nyata dengan permintaan sinkron kosong; URL/PIN diterima dan katalog merespons (0 produk).
+- [ ] Uji pengiriman satu aktivitas aktual ke Sheet setelah ada catatan nyata yang siap disinkronkan.
+- [ ] Uji offline di perangkat, Master kosong/berisi, produk manual dan data harga/hara parsial, reset skenario di browser, ekspor Catat Aktual, serta pemulihan backup.
 - [x] Uji UI HP untuk kontras, keterbacaan, ukuran sentuh, pesan error, dan scroll horizontal pada kalkulator dan ringkasan aktual.
 - [x] Jalankan tes hitung, pemeriksaan sintaks relevan, dan `git diff --check`; catat hasil dan keterbatasan sebelum menyebut siap.
 - [x] Perbarui teks petunjuk setelah alur baru tervalidasi.
