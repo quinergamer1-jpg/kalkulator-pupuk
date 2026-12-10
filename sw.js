@@ -1,4 +1,4 @@
-const CACHE_NAME = 'clipsmart-pupuk-v38';
+const CACHE_NAME = 'clipsmart-pupuk-v39';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const ASSETS_TO_CACHE = [
   './spray-calculator.js',
   './manifest.json',
   './logo.png',
+  './welcome.mp3',
   './icon-192-v3.png',
   './icon-512-v3.png',
   'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'

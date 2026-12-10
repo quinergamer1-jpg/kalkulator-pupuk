@@ -467,6 +467,13 @@
             <p>Masukkan jumlah tanaman, dosis, dan air untuk menghitung biaya. Pencampuran mendukung dosis per tangki dan larutan induk.</p>
         </details>
         <details>
+            <summary>Dengarkan panduan</summary>
+            <div class="audio-control-row">
+                <button type="button" id="audioMuteButton" aria-pressed="false" onclick="toggleWelcomeAudio()">🔊 Suara: Aktif</button>
+                <button type="button" onclick="replayWelcomeAudio()">▶ Putar ulang</button>
+            </div>
+        </details>
+        <details>
             <summary>Video Clipsmart</summary>
             <div class="welcome-promo">
                 <a href="https://youtube.com/@clipsmartt" target="_blank" rel="noopener" style="background: var(--yt);">YouTube</a>
@@ -476,6 +483,7 @@
         <button class="btn-start-app" onclick="closeWelcomePopup()">Tutup bantuan</button>
     </div>
 </div>
+<audio id="welcomeAudio" preload="none" src="./welcome.mp3"></audio>
 <div id="appNotice" class="app-notice" role="alert" aria-live="assertive" hidden></div>
 
 <!-- Navigasi fitur utama -->
@@ -821,6 +829,36 @@
         document.getElementById('welcomeOverlay').classList.remove('open');
     }
 
+    function updateAudioMuteButton() {
+        const audio = document.getElementById('welcomeAudio');
+        const button = document.getElementById('audioMuteButton');
+        if (!audio || !button) return;
+        button.textContent = audio.muted ? '🔇 Suara: Mati' : '🔊 Suara: Aktif';
+        button.setAttribute('aria-pressed', String(audio.muted));
+    }
+
+    function toggleWelcomeAudio() {
+        const audio = document.getElementById('welcomeAudio');
+        if (!audio) return;
+        audio.muted = !audio.muted;
+        if (audio.muted) audio.pause();
+        updateAudioMuteButton();
+    }
+
+    function replayWelcomeAudio() {
+        const audio = document.getElementById('welcomeAudio');
+        if (!audio) return;
+        if (audio.muted) {
+            showAppNotice('Suara panduan sedang dimatikan. Aktifkan suara terlebih dahulu.');
+            return;
+        }
+        audio.currentTime = 0;
+        audio.play().catch((error) => {
+            console.error('Audio panduan gagal diputar:', error);
+            showAppNotice('Audio panduan belum dapat diputar pada perangkat ini.');
+        });
+    }
+
     function loadSlotsStorage() {
         try {
             const raw = getLocalStorage('cs_v1_slots');
@@ -875,6 +913,7 @@
         document.getElementById('mix-date').innerText = dateStr;
 
         applyActiveSlotToUI();
+        updateAudioMuteButton();
 
     }
 
