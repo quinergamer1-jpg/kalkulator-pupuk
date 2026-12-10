@@ -14,14 +14,10 @@
             <div>
                 <a class="back-link" href="./index.html">← Racikan Pupuk</a>
                 <h1>Kalkulator Spray</h1>
-                <p>Simulasikan kebutuhan produk dan biaya sebelum aplikasi. Nama lahan tidak wajib.</p>
+                <p>Hitung kebutuhan dan biaya sebelum aplikasi.</p>
             </div>
             <a class="button-link" href="./spray.html">Catat aktual →</a>
         </header>
-
-        <section class="panel" aria-labelledby="usageTitle">
-            <p class="hint">Isi total air, produk, dan dosis sesuai label. Hasilnya adalah perkiraan; pemakaian baru tercatat setelah dikonfirmasi di Catat Aktual.</p>
-        </section>
 
         <section class="panel" aria-labelledby="scenarioTitle">
             <h2 id="scenarioTitle">1. Tentukan total air</h2>
@@ -54,7 +50,6 @@
                     <option value="perHa">Dosis per hektare</option>
                 </select>
             </label>
-            <p class="hint">Total air dipakai untuk menghitung kebutuhan setiap produk.</p>
         </section>
 
         <section class="panel" aria-labelledby="productsTitle">
@@ -62,7 +57,7 @@
                 <h2 id="productsTitle">2. Produk dan dosis</h2>
                 <button id="syncCatalogBtn" type="button">Perbarui daftar produk</button>
             </div>
-            <p class="hint">Isi nama produk, dosis per liter (misalnya 0,5 ml/L), total air, dan bila ingin menghitung biaya isi serta harga kemasan. Hasil akan muncul di bagian estimasi.</p>
+            <p class="hint">Masukkan dosis per liter sesuai label. Hasil produk dan biaya tampil otomatis.</p>
             <div id="calculatorProductRows" class="product-list"></div>
             <div class="button-row">
                 <button id="addCalculatorProductBtn" type="button">＋ Tambah produk</button>
@@ -103,7 +98,7 @@
                     <button id="csvScenarioBtn" type="button">Ekspor CSV</button>
                 </div>
             </details>
-            <p class="hint">Melanjutkan ke Catat Aktual hanya membuat draf. Aktivitas baru tercatat setelah jumlah aktual dikoreksi dan dikonfirmasi.</p>
+            <p class="hint">Hasil ini masih rencana; catatan tersimpan setelah dikonfirmasi di Catat Aktual.</p>
         </section>
 
         <details id="calibrationPanel" class="panel advanced-options">

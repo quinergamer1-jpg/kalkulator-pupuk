@@ -58,6 +58,9 @@
             max-height: 92vh; overflow-y: auto;
         }
         .welcome-box h2 { color: var(--accent); margin-top: 0; font-size: 1.25rem; }
+        .welcome-box > details { margin: 9px 0; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 9px; background: #ecfdf5; color: #14532d; text-align: left; }
+        .welcome-box > details > summary { min-height: 36px; display: flex; align-items: center; font-weight: 800; cursor: pointer; }
+        .welcome-box > details p { margin: 8px 0 2px; font-size: 13px; line-height: 1.45; }
         .brand-logo { display: block; object-fit: contain; }
         .welcome-logo { width: 76px; height: 76px; margin: 0 auto 10px; }
         .header-logo { width: 40px; height: 40px; }
@@ -108,6 +111,7 @@
             z-index: 1000;
             box-shadow: 0 2px 6px rgba(0,0,0,0.04);
         }
+        #headerArea .social-group { display: none; }
         .module-navigation {
             display: flex;
             align-items: center;
@@ -445,48 +449,39 @@
 </head>
 <body onload="init()">
 
-<!-- MODAL PANDUAN 1 HALAMAN -->
-<div class="welcome-overlay" id="welcomeOverlay">
+<!-- Bantuan dibuka saat diminta; halaman utama langsung siap digunakan. -->
+<div class="welcome-overlay" id="welcomeOverlay" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
     <div class="welcome-box">
-        <img class="brand-logo welcome-logo" src="./logo.png" alt="Logo Clipsmart">
-        <h2>🌱 Panduan Singkat Clipsmart v1.4</h2>
-        <div style="font-size: 11px; color: var(--muted); margin-top: -6px; margin-bottom: 8px;">Versi 1.4 • Diperbarui: 9 Desember 2026</div>
-        <p>Aplikasi racik formula pupuk (basis 1000g), kalkulasi biaya lahan, hingga takaran pencampuran tangki &amp; larutan induk.</p>
-        <ol class="guide-list">
-            <li><strong>Pilih Slot (1–3) &amp; Fase:</strong> Tentukan <em>Vegetatif</em>, <em>Transisi</em>, atau <em>Generatif</em> sebelum mengisi berat pupuk.</li>
-            <li><strong>Tab FORMULA:</strong> Isi berat pupuk hingga total <strong>PAS 1000g</strong>. Anda bisa menyimpan hingga 3 racikan berbeda di Slot 1–3, lalu ekspor gambar gabungan atau CSV yang bisa dibuka di Excel.</li>
-            <li><strong>Tab BIAYA:</strong> Masukkan <em>Total Tanaman</em>, <em>Dosis (gr/Tnm)</em>, dan <em>Vol Air (ml/T)</em> untuk melihat biaya riil lahan.</li>
-            <li><strong>Tab PENCAMPURAN:</strong> Pilih racik langsung per tangki (15L/16L/20L) atau mode <strong>Larutan Induk</strong>. Tersedia tombol <strong>Gambar Lengkap (1-2-3)</strong> untuk mencetak semua acuan dalam 1 gambar.</li>
-        </ol>
-
-        <div class="welcome-promo">
-            <a href="https://youtube.com/@clipsmartt" target="_blank" rel="noopener" style="background: var(--yt);">
-                YouTube Clipsmart
-            </a>
-            <a href="https://www.tiktok.com/@clip.smarts" target="_blank" rel="noopener" style="background: var(--tt);">
-                TikTok Clip Smart
-            </a>
-        </div>
-
-        <label class="hide-guide-label">
-            <input type="checkbox" id="chkHideGuide"> Jangan tampilkan panduan otomatis saat dibuka
-        </label>
-
-        <div class="audio-control-row">
-            <button type="button" id="audioMuteButton" aria-pressed="false" onclick="toggleWelcomeAudio()">🔊 Suara: Aktif</button>
-            <button type="button" onclick="replayWelcomeAudio()">▶ Putar Ulang</button>
-        </div>
-        <button class="btn-start-app" onclick="closeWelcomePopup()">OK, MULAI RACIK</button>
+        <h2 id="welcomeTitle">Bantuan singkat</h2>
+        <p>Pilih fitur di menu atas. Bantuan rinci ada di bagian berikut.</p>
+        <details>
+            <summary>Formula pupuk</summary>
+            <ol class="guide-list">
+                <li>Pilih fase dan slot racikan.</li>
+                <li>Masukkan berat pupuk sampai total 1.000 g.</li>
+                <li>Buka tab Biaya atau Pencampuran bila diperlukan.</li>
+            </ol>
+        </details>
+        <details>
+            <summary>Biaya dan pencampuran</summary>
+            <p>Masukkan jumlah tanaman, dosis, dan air untuk menghitung biaya. Pencampuran mendukung dosis per tangki dan larutan induk.</p>
+        </details>
+        <details>
+            <summary>Video Clipsmart</summary>
+            <div class="welcome-promo">
+                <a href="https://youtube.com/@clipsmartt" target="_blank" rel="noopener" style="background: var(--yt);">YouTube</a>
+                <a href="https://www.tiktok.com/@clip.smarts" target="_blank" rel="noopener" style="background: var(--tt);">TikTok</a>
+            </div>
+        </details>
+        <button class="btn-start-app" onclick="closeWelcomePopup()">Tutup bantuan</button>
     </div>
 </div>
-<audio id="welcomeAudio" preload="auto" src="./welcome.mp3"></audio>
 <div id="appNotice" class="app-notice" role="alert" aria-live="assertive" hidden></div>
 
-<!-- NAVIGASI 3 TAB -->
+<!-- Navigasi fitur utama -->
 <div class="module-navigation">
-    <span>RACIKAN PUPUK</span>
-    <a href="./spray-calculator.html">KALKULATOR SPRAY →</a>
-    <a href="./spray.html">CATAT APLIKASI →</a>
+    <a href="./spray-calculator.html">Kalkulator Spray</a>
+    <a href="./spray.html">Catat Aplikasi</a>
 </div>
 <div class="tab-navigation" id="navigationTabsBar">
     <button class="tab-btn active" id="tab1" onclick="switchTab(1)">1. FORMULA</button>
@@ -524,11 +519,10 @@
                 </div>
                 <div class="header-actions">
                     <button id="btnInstallPwa" class="btn-guide-mini" style="display:none; background:#16a34a;" onclick="installPwa()">📲 Instal Aplikasi</button>
-                    <button class="btn-guide-mini" onclick="openWelcomePopup()">📖 Panduan</button>
+                    <button class="btn-guide-mini" onclick="openWelcomePopup()">Bantuan</button>
                 </div>
             </div>
-            <h1 style="margin: 0; font-size: 1.25rem; color: var(--text); letter-spacing: 0.8px; display:flex; align-items:center; justify-content:center; gap:8px;"><img class="brand-logo header-logo" src="./logo.png" alt="">GRADE CALCULATOR</h1>
-            <div style="font-size: 10.5px; color: var(--muted); font-weight: 600; margin-top: 2px;">Versi 1.4 • 9 Desember 2026</div>
+            <h1 style="margin: 0; font-size: 1.25rem; color: var(--text); letter-spacing: 0.8px; display:flex; align-items:center; justify-content:center; gap:8px;"><img class="brand-logo header-logo" src="./logo.png" alt="">Formula Pupuk</h1>
             <div class="phase-prompt" id="phasePromptText">WAJIB PILIH FASE PERTUMBUHAN:</div>
             <div class="phase-group" id="phaseGroupBtn">
                 <button class="phase-btn" id="btn-veg" onclick="setPhase('veg')">VEGETATIF</button>
@@ -820,51 +814,11 @@
     }
 
     function openWelcomePopup() {
-        document.getElementById('chkHideGuide').checked = getLocalStorage('cs_hide_welcome') === '1';
         document.getElementById('welcomeOverlay').classList.add('open');
     }
 
     function closeWelcomePopup() {
-        const hide = document.getElementById('chkHideGuide').checked;
-        setLocalStorage('cs_hide_welcome', hide ? '1' : '0');
         document.getElementById('welcomeOverlay').classList.remove('open');
-
-        const audio = document.getElementById('welcomeAudio');
-        if (!audio.muted) playWelcomeAudio();
-    }
-
-    function updateAudioMuteButton() {
-        const audio = document.getElementById('welcomeAudio');
-        const button = document.getElementById('audioMuteButton');
-        button.textContent = audio.muted ? '🔇 Suara: Mati' : '🔊 Suara: Aktif';
-        button.setAttribute('aria-pressed', String(audio.muted));
-    }
-
-    function toggleWelcomeAudio() {
-        const audio = document.getElementById('welcomeAudio');
-        audio.muted = !audio.muted;
-        if (audio.muted) audio.pause();
-        updateAudioMuteButton();
-    }
-
-    async function playWelcomeAudio() {
-        const audio = document.getElementById('welcomeAudio');
-        audio.currentTime = 0;
-        try {
-            await audio.play();
-        } catch (error) {
-            console.error('Audio sambutan gagal diputar:', error);
-            showAppNotice('Audio sambutan tidak dapat diputar. Pastikan welcome.mp3 tersedia; aplikasi tetap bisa digunakan.');
-        }
-    }
-
-    function replayWelcomeAudio() {
-        const audio = document.getElementById('welcomeAudio');
-        if (audio.muted) {
-            showAppNotice('Suara sedang dimatikan. Aktifkan suara terlebih dahulu untuk memutar audio.');
-            return;
-        }
-        playWelcomeAudio();
     }
 
     function loadSlotsStorage() {
@@ -922,11 +876,6 @@
 
         applyActiveSlotToUI();
 
-        document.getElementById('welcomeAudio').muted = false;
-        updateAudioMuteButton();
-        if (getLocalStorage('cs_hide_welcome') !== '1') {
-            openWelcomePopup();
-        }
     }
 
     function selectSlot(idx) {

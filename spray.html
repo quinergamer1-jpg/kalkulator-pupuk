@@ -15,7 +15,7 @@
                 <a class="back-link" href="./index.html">← Racikan Pupuk</a>
                 <a class="back-link" href="./spray-calculator.html"> · Kalkulator Spray</a>
                 <h1>Catatan Aplikasi</h1>
-                <p>Catat pemakaian aktual per lahan; tiap metode menampilkan isian yang diperlukan.</p>
+                <p>Catat pemakaian aktual per lahan.</p>
             </div>
             <button id="newSessionBtn" class="primary">＋ Sesi Baru</button>
         </header>
@@ -85,7 +85,7 @@
             <h2 id="batchTitle">Racikan / pemakaian pertama</h2>
             <p id="methodInstructions" class="hint">Tinjau jumlah aktual sebelum mengonfirmasi pemakaian.</p>
             <div id="draftEstimatePanel" class="estimate-panel" hidden></div>
-            <p class="hint">Nama produk memakai saran pencarian: mulai ketik untuk melihat produk Master/riwayat, lalu pilih. Produk yang belum ada boleh langsung diketik.</p>
+            <p class="hint">Pilih produk atau ketik nama produk baru.</p>
             <div class="form-grid">
                 <label id="waterField">Air per tangki / racikan (liter)
                     <input id="waterInput" type="number" min="0" step="any" inputmode="decimal" placeholder="Contoh: 16">
@@ -106,11 +106,11 @@
             <div class="button-row">
                 <button id="addProductBtn">＋ Tambah produk</button>
             </div>
-            <p class="hint confirmation-hint">Periksa jumlah aktual dan total air sebelum mengonfirmasi. Konfirmasi menyimpan pemakaian ini ke riwayat perangkat.</p>
+            <p class="hint confirmation-hint">Periksa jumlah aktual sebelum menyimpan.</p>
             <div class="button-row main-confirmation-actions">
                 <button id="saveBatchBtn" class="primary">Konfirmasi pemakaian pertama</button>
             </div>
-            <p class="hint safety-note">Masukkan dosis mengikuti label produk atau arahan ahli. Aplikasi menghitung kebutuhan, bukan merekomendasikan dosis.</p>
+            <p class="hint safety-note">Gunakan dosis sesuai label produk.</p>
         </section>
 
         <section id="summaryPanel" class="panel" hidden aria-labelledby="summaryTitle">
